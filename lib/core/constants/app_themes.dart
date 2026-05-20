@@ -124,5 +124,11 @@ class AppThemes {
       titleMedium: TextStyle(color: Colors.white),
       titleSmall: TextStyle(color: Colors.white),
     ),
-    );
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: const Color(0xff8f8c93),
+        backgroundColor: const Color(0xFF2a2a2a),
+      ),
+    ),
+  );
 }

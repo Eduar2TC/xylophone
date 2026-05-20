@@ -247,7 +247,6 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> with TickerProv
                                           child: const Text(
                                             'No notes available',
                                             style: TextStyle(
-                                              color: Colors.white,
                                               fontSize: 30,
                                               fontFamily: 'MetronicProBold',
                                             ),
