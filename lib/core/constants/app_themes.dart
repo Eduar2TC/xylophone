@@ -38,7 +38,6 @@ class AppThemes {
     ),
     // Puedes agregar más propiedades si usas ElevatedButton, TextButton, etc.
   );
-
   static final ThemeData ocean = ThemeData(
     brightness: Brightness.dark,
     primaryColor: const Color(0xff0a3d62),
@@ -70,7 +69,7 @@ class AppThemes {
       trackColor: WidgetStateProperty.all<Color>(const Color(0xff3c6382)),
     ),
   );
-  static final ThemeData lightTheme = ThemeData(
+  static final ThemeData light = ThemeData(
     brightness: Brightness.light,
     primaryColor: Colors.white,
     scaffoldBackgroundColor: Colors.white,
@@ -91,4 +90,39 @@ class AppThemes {
     iconTheme: const IconThemeData(color: Colors.black),
     dividerColor: Colors.black12,
   );
+  static final ThemeData dark = ThemeData(
+    brightness: Brightness.dark,
+    primaryColor: const Color(0xFF1a1a1a),
+    scaffoldBackgroundColor: const Color(0xFF1a1a1a),
+    colorScheme: const ColorScheme.dark(
+      brightness: Brightness.dark,
+      primary: Color(0xFF1a1a1a),
+      surface: Color(0xFF2a2a2a),
+      surfaceContainer: Color(0xFF2a2a2a),
+      secondary: Color(0xFF2a2a2a),
+    ),
+    appBarTheme: const AppBarTheme(
+      backgroundColor: Color(0xFF0F0F0F),
+      foregroundColor: Colors.white,
+      elevation: 0,
+    ),
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.all<Color>(const Color(0xff8f8c93)),
+      trackColor: WidgetStateProperty.all<Color>(const Color(0xff4b4b4b)),
+    ),
+    iconTheme: const IconThemeData(color: Colors.white),
+    textTheme: const TextTheme(
+      bodyLarge: TextStyle(color: Colors.white),
+      bodyMedium: TextStyle(color: Colors.white70),
+      displayLarge: TextStyle(color: Colors.white),
+      displayMedium: TextStyle(color: Colors.white),
+      displaySmall: TextStyle(color: Colors.white),
+      headlineLarge: TextStyle(color: Colors.white),
+      headlineMedium: TextStyle(color: Colors.white),
+      headlineSmall: TextStyle(color: Colors.white),
+      titleLarge: TextStyle(color: Colors.white),
+      titleMedium: TextStyle(color: Colors.white),
+      titleSmall: TextStyle(color: Colors.white),
+    ),
+    );
 }

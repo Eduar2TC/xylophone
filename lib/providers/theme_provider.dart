@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:xylophone/core/constants/app_themes.dart';
 import 'package:xylophone/core/helpers/prefs_helper.dart';
 
-enum AppTheme { charcoal, light, dark, system, ocean }
+enum AppTheme {  system, light, dark, ocean, charcoal }
 
 extension AppThemeExtension on AppTheme {
   String get storageKey => toString().split('.').last;
@@ -17,7 +17,7 @@ extension AppThemeExtension on AppTheme {
 class ThemeProvider extends ChangeNotifier {
   static final Map<AppTheme, ThemeData> _themeMap = {
     AppTheme.charcoal: AppThemes.charcoal,
-    AppTheme.light: AppThemes.lightTheme,
+    AppTheme.light: AppThemes.light,
     AppTheme.dark: ThemeData(
       brightness: Brightness.dark,
       useMaterial3: true,
@@ -66,6 +66,7 @@ class ThemeProvider extends ChangeNotifier {
   };
 
   AppTheme _currentTheme = AppTheme.charcoal;
+  VoidCallback? _platformBrightnessListener;
 
   ThemeProvider() {
     loadTheme();
@@ -76,7 +77,28 @@ class ThemeProvider extends ChangeNotifier {
     if (themeKey != null) {
       _currentTheme = AppThemeExtension.fromStorageKey(themeKey);
     }
+    _setupSystemThemeListener();
     notifyListeners();
+  }
+
+  void _setupSystemThemeListener() {
+    _removePlatformBrightnessListener();
+    
+    if (_currentTheme == AppTheme.system) {
+      _platformBrightnessListener = () {
+        notifyListeners();
+      };
+      WidgetsBinding.instance.platformDispatcher.onPlatformBrightnessChanged =
+          _platformBrightnessListener;
+    }
+  }
+
+  void _removePlatformBrightnessListener() {
+    if (_platformBrightnessListener != null) {
+      WidgetsBinding.instance.platformDispatcher.onPlatformBrightnessChanged =
+          null;
+      _platformBrightnessListener = null;
+    }
   }
 
   AppTheme get currentTheme => _currentTheme;
@@ -84,6 +106,7 @@ class ThemeProvider extends ChangeNotifier {
   Future<void> setTheme(AppTheme theme) async {
     _currentTheme = theme;
     (await PrefsHelper.prefs).setString('app_theme', theme.storageKey);
+    _setupSystemThemeListener();
     notifyListeners();
   }
 
@@ -93,47 +116,18 @@ class ThemeProvider extends ChangeNotifier {
     if (_currentTheme == AppTheme.system) {
       final platformBrightness = WidgetsBinding.instance.platformDispatcher.platformBrightness;
       if (platformBrightness == Brightness.dark) {
-        return ThemeData(
-          brightness: Brightness.dark,
-          useMaterial3: true,
-          scaffoldBackgroundColor: const Color(0xFF1a1a1a),
-          primaryColor: const Color(0xFF1a1a1a),
-          colorScheme: const ColorScheme.dark(
-            brightness: Brightness.dark,
-            primary: Color(0xFF1a1a1a),
-            surface: Color(0xFF2a2a2a),
-            surfaceContainer: Color(0xFF2a2a2a),
-            secondary: Color(0xFF2a2a2a),
-          ),
-          appBarTheme: const AppBarTheme(
-            backgroundColor: Color(0xFF0F0F0F),
-            foregroundColor: Colors.white,
-            elevation: 0,
-          ),
-          switchTheme: SwitchThemeData(
-            thumbColor: WidgetStateProperty.all<Color>(const Color(0xff8f8c93)),
-            trackColor: WidgetStateProperty.all<Color>(const Color(0xff4b4b4b)),
-          ),
-          iconTheme: const IconThemeData(color: Colors.white),
-          textTheme: const TextTheme(
-            bodyLarge: TextStyle(color: Colors.white),
-            bodyMedium: TextStyle(color: Colors.white70),
-            displayLarge: TextStyle(color: Colors.white),
-            displayMedium: TextStyle(color: Colors.white),
-            displaySmall: TextStyle(color: Colors.white),
-            headlineLarge: TextStyle(color: Colors.white),
-            headlineMedium: TextStyle(color: Colors.white),
-            headlineSmall: TextStyle(color: Colors.white),
-            titleLarge: TextStyle(color: Colors.white),
-            titleMedium: TextStyle(color: Colors.white),
-            titleSmall: TextStyle(color: Colors.white),
-          ),
-        );
+        return AppThemes.dark;
       } else {
-        return AppThemes.lightTheme;
+        return AppThemes.light;
       }
     }
     
     return _themeMap[_currentTheme] ?? AppThemes.charcoal;
+  }
+
+  @override
+  void dispose() {
+    _removePlatformBrightnessListener();
+    super.dispose();
   }
 }

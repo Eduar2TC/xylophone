@@ -245,7 +245,7 @@ class SettingsScreen extends StatelessWidget {
           const SizedBox(height: 8),
           Divider(color: theme.dividerColor),
           Text(
-            "Animations",
+            locale.animations,
             style: theme.textTheme.titleLarge?.copyWith(
               fontWeight: FontWeight.bold,
             ),

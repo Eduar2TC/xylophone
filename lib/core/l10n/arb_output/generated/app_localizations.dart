@@ -247,6 +247,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Vibration animation'**
   String get vibration_animation;
+
+  /// No description provided for @animations.
+  ///
+  /// In en, this message translates to:
+  /// **'Animations'**
+  String get animations;
 }
 
 class _AppLocalizationsDelegate

@@ -83,4 +83,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get vibration_animation => 'Animación de Vibración';
+
+  @override
+  String get animations => 'Animaciones';
 }
