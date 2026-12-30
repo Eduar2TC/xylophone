@@ -30,7 +30,7 @@ void showSparksOverlay(
   late OverlayEntry entry;
   entry = OverlayEntry(
     builder: (ctx) {
-      return _SparksOverlay(
+      return SparksOverlay(
         startPosition: globalPosition,
         color: color,
         count: count,
@@ -74,7 +74,7 @@ class _SparkParticle {
 // Widget
 // ---------------------------------------------------------------------------
 
-class _SparksOverlay extends StatefulWidget {
+class SparksOverlay extends StatefulWidget {
   final Offset startPosition;
   final Color color;
   final int count;
@@ -82,7 +82,8 @@ class _SparksOverlay extends StatefulWidget {
   final double maxDistance;
   final VoidCallback onComplete;
 
-  const _SparksOverlay({
+  const SparksOverlay({
+    super.key,
     required this.startPosition,
     required this.color,
     required this.count,
@@ -92,10 +93,10 @@ class _SparksOverlay extends StatefulWidget {
   });
 
   @override
-  State<_SparksOverlay> createState() => _SparksOverlayState();
+  State<SparksOverlay> createState() => _SparksOverlayState();
 }
 
-class _SparksOverlayState extends State<_SparksOverlay> with SingleTickerProviderStateMixin {
+class _SparksOverlayState extends State<SparksOverlay> with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   late final List<_SparkParticle> _particles;
   final Random _random = Random();

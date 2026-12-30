@@ -84,7 +84,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get particles => 'Particles';
 
   @override
-  String get vibration_animation => 'Vibration animation';
+  String get vibration_animation => 'Shake the note';
+
+  @override
+  String get vibration_blocked_by_system =>
+      'Touch vibration is turned off in your phone settings';
 
   @override
   String get animations => 'Animations';

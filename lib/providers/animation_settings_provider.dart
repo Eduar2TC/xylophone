@@ -29,18 +29,19 @@ class AnimationSettingsProvider extends ChangeNotifier {
   // --- setters (persisten en SharedPreferences) ---
   Future<void> setLabelAnimationEnabled(bool v) async {
     _labelAnimationEnabled = v;
-    (await PrefsHelper.prefs).setBool(_kLabelAnimationEnabled, v);
     notifyListeners();
+    await (await PrefsHelper.prefs).setBool(_kLabelAnimationEnabled, v);
   }
 
   Future<void> setParticlesEnabled(bool v) async {
     _particlesEnabled = v;
-    (await PrefsHelper.prefs).setBool(_kParticlesEnabled, v);
     notifyListeners();
+    await (await PrefsHelper.prefs).setBool(_kParticlesEnabled, v);
   }
-  void setVibrationAnimationEnabled(bool v) async {
+
+  Future<void> setVibrationAnimationEnabled(bool v) async {
     _vibrationAnimationEnabled = v;
-    (await PrefsHelper.prefs).setBool(_kVibrationAnimationEnabled, v);
     notifyListeners();
+    await (await PrefsHelper.prefs).setBool(_kVibrationAnimationEnabled, v);
   }
 }

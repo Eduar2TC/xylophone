@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_shake_animated/flutter_shake_animated.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:xylophone/app/app.dart';
+import 'package:xylophone/core/constants/app_themes.dart';
 import 'package:xylophone/core/constants/melodies.dart';
 import 'package:xylophone/core/helpers/note_player.dart';
 import 'package:xylophone/core/helpers/prefs_helper.dart';
+import 'package:xylophone/core/helpers/system_haptics.dart';
 import 'package:xylophone/providers/animation_settings_provider.dart';
 import 'package:xylophone/providers/feedback_settings_provider.dart';
 import 'package:xylophone/providers/locale_provider.dart';
@@ -16,6 +19,7 @@ import 'package:xylophone/providers/notes_provider.dart';
 import 'package:xylophone/providers/theme_provider.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/note_button.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/widget_effects/animated_note_label.dart';
+import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/widget_effects/sparks.dart';
 
 Future<void> pumpApp(WidgetTester tester) async {
   SharedPreferences.setMockInitialValues({});
@@ -472,6 +476,124 @@ void main() {
           }
         }
       });
+    }
+  });
+
+  group('ajustes de animación y vibración', () {
+    Future<void> toggle(WidgetTester tester, String label) async {
+      final control = find.descendant(
+        of: find.widgetWithText(ListTile, label),
+        matching: find.byType(Switch),
+      );
+      await tester.scrollUntilVisible(control, 100,
+          scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
+      final before = tester.widget<Switch>(control).value;
+      await tester.tap(control);
+      await tester.pumpAndSettle();
+      expect(tester.widget<Switch>(control).value, !before);
+    }
+
+    Future<void> openSettings(WidgetTester tester) async {
+      await tester.tap(find.byIcon(Icons.settings));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> closeSettings(WidgetTester tester) async {
+      await tester.tap(find.byIcon(Icons.arrow_back));
+      await tester.pumpAndSettle();
+    }
+
+    /// Toca una nota y devuelve qué efectos aparecen.
+    Future<({bool label, bool sparks, bool shake})> tapEffects(
+        WidgetTester tester) async {
+      await tester.tap(notes.at(3));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      final label = tester.any(find.byType(AnimatedNoteLabel));
+      final sparks = tester.any(find.byType(SparksOverlay));
+      await tester.pump(const Duration(seconds: 1));
+      // La letra y las chispas ya terminaron: solo sigue la sacudida.
+      final shake = tester.hasRunningAnimations;
+      await tester.pumpAndSettle();
+      return (label: label, sparks: sparks, shake: shake);
+    }
+
+    testWidgets('cada switch activa y desactiva solo su animación',
+        (tester) async {
+      await pumpApp(tester);
+      expect(await tapEffects(tester), (label: true, sparks: true, shake: true));
+
+      const switches = {
+        'Overlay label animation': (label: false, sparks: true, shake: true),
+        'Particles': (label: true, sparks: false, shake: true),
+        'Shake the note': (label: true, sparks: true, shake: false),
+      };
+      for (final MapEntry(key: name, value: expected) in switches.entries) {
+        await openSettings(tester);
+        await toggle(tester, name);
+        await closeSettings(tester);
+        expect(await tapEffects(tester), expected, reason: '$name apagado');
+
+        await openSettings(tester);
+        await toggle(tester, name);
+        await closeSettings(tester);
+        expect(await tapEffects(tester), (label: true, sparks: true, shake: true),
+            reason: '$name encendido de nuevo');
+      }
+      expect(find.byType(ShakeWidget), findsNWidgets(8));
+    });
+
+    testWidgets('las animaciones apagadas siguen así al reabrir la app',
+        (tester) async {
+      await pumpApp(tester);
+      await openSettings(tester);
+      for (final name in ['Overlay label animation', 'Particles', 'Shake the note']) {
+        await toggle(tester, name);
+      }
+      final reloaded = AnimationSettingsProvider();
+      addTearDown(reloaded.dispose);
+      await tester.pump();
+      expect(reloaded.labelAnimationEnabled, isFalse);
+      expect(reloaded.particlesEnabled, isFalse);
+      expect(reloaded.vibrationAnimationEnabled, isFalse);
+    });
+
+    testWidgets('avisa si el teléfono bloquea la vibración', (tester) async {
+      var systemEnabled = false;
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(
+          SystemHaptics.channel, (_) async => systemEnabled);
+      addTearDown(
+          () => messenger.setMockMethodCallHandler(SystemHaptics.channel, null));
+      final warning =
+          find.text('Touch vibration is turned off in your phone settings');
+
+      await pumpApp(tester);
+      await openSettings(tester);
+      expect(warning, findsOneWidget);
+
+      // Con el switch de la app apagado, el aviso sobra.
+      await toggle(tester, 'Vibrate on touch');
+      expect(warning, findsNothing);
+      await toggle(tester, 'Vibrate on touch');
+      expect(warning, findsOneWidget);
+
+      // Se actualiza al volver de los ajustes del teléfono.
+      systemEnabled = true;
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(warning, findsNothing);
+    });
+  });
+
+  test('los switches encendidos y apagados se distinguen en cada tema', () {
+    for (final theme in [AppThemes.charcoal, AppThemes.dark, AppThemes.ocean]) {
+      final track = theme.switchTheme.trackColor!;
+      final thumb = theme.switchTheme.thumbColor!;
+      expect(track.resolve({WidgetState.selected}), isNot(track.resolve({})));
+      expect(thumb.resolve({WidgetState.selected}), Colors.white);
     }
   });
 }

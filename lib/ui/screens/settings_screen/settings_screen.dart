@@ -8,6 +8,7 @@ import 'package:xylophone/providers/locale_provider.dart';
 import 'package:xylophone/providers/note_naming_provider.dart';
 import 'package:xylophone/providers/notes_provider.dart';
 import 'package:xylophone/providers/theme_provider.dart';
+import 'package:xylophone/ui/screens/settings_screen/custom_widgets/haptic_setting_tile.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -260,21 +261,9 @@ class SettingsScreen extends StatelessWidget {
                 trailing: Switch(
                   value: feedbackSettingsProvider.soundEnabled,
                   onChanged: feedbackSettingsProvider.setSoundEnabled,
-                  activeThumbColor: theme.colorScheme.primary,
                 ),
               ),
-              ListTile(
-                leading: Icon(Icons.vibration, color: theme.iconTheme.color),
-                title: Text(
-                  locale.vibration,
-                  style: theme.textTheme.bodyLarge,
-                ),
-                trailing: Switch(
-                  value: feedbackSettingsProvider.hapticEnabled,
-                  onChanged: feedbackSettingsProvider.setHapticEnabled,
-                  activeThumbColor: theme.colorScheme.primary,
-                ),
-              ),
+              const HapticSettingTile(),
             ],
           ),
           const SizedBox(height: 8),
@@ -300,7 +289,6 @@ class SettingsScreen extends StatelessWidget {
                   onChanged: (value) {
                     animationSettingsProvider.setLabelAnimationEnabled(value);
                   },
-                  activeThumbColor: theme.colorScheme.primary,
                 ),
               ),
               ListTile(
@@ -314,11 +302,10 @@ class SettingsScreen extends StatelessWidget {
                   onChanged: (value) {
                     animationSettingsProvider.setParticlesEnabled(value);
                   },
-                  activeThumbColor: theme.colorScheme.primary,
                 ),
               ),
               ListTile(
-                leading: Icon(Icons.vibration_outlined, color: theme.iconTheme.color),
+                leading: Icon(Icons.waves, color: theme.iconTheme.color),
                 title: Text(
                   locale.vibration_animation,
                   style: theme.textTheme.bodyLarge,
@@ -328,7 +315,6 @@ class SettingsScreen extends StatelessWidget {
                   onChanged: (value) {
                     animationSettingsProvider.setVibrationAnimationEnabled(value);
                   },
-                  activeThumbColor: theme.colorScheme.primary,
                 ),
               ),
           ]),
