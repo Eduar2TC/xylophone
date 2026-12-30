@@ -767,4 +767,18 @@ void main() {
       );
     });
   });
+
+  testWidgets('muestra el nombre Xiphone en la app y en Acerca de',
+      (tester) async {
+    await pumpApp(tester);
+    expect(find.text('XIPHONE'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.settings));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('About'), 100,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('About'));
+    await tester.pumpAndSettle();
+    expect(find.text('Xiphone'), findsOneWidget);
+  });
 }
