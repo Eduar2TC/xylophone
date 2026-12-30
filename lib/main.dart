@@ -9,6 +9,7 @@ import 'package:xylophone/core/helpers/sound.dart';
 import 'package:xylophone/providers/animation_settings_provider.dart';
 import 'package:xylophone/providers/feedback_settings_provider.dart';
 import 'package:xylophone/providers/locale_provider.dart';
+import 'package:xylophone/providers/note_naming_provider.dart';
 import 'package:xylophone/providers/notes_provider.dart';
 import 'package:xylophone/providers/theme_provider.dart';
 
@@ -25,6 +26,7 @@ void main() {
         ChangeNotifierProvider(create: (_) => LocaleProvider()),
         ChangeNotifierProvider(create: (_) => AnimationSettingsProvider()),
         ChangeNotifierProvider(create: (_) => FeedbackSettingsProvider()),
+        ChangeNotifierProvider(create: (_) => NoteNamingProvider()),
       ],
       child: const App(),
     ),

@@ -292,6 +292,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Charcoal'**
   String get theme_charcoal;
+
+  /// No description provided for @note_names.
+  ///
+  /// In en, this message translates to:
+  /// **'Note names'**
+  String get note_names;
 }
 
 class _AppLocalizationsDelegate

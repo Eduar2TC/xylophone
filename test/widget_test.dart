@@ -8,6 +8,7 @@ import 'package:xylophone/core/helpers/prefs_helper.dart';
 import 'package:xylophone/providers/animation_settings_provider.dart';
 import 'package:xylophone/providers/feedback_settings_provider.dart';
 import 'package:xylophone/providers/locale_provider.dart';
+import 'package:xylophone/providers/note_naming_provider.dart';
 import 'package:xylophone/providers/notes_provider.dart';
 import 'package:xylophone/providers/theme_provider.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/note_button.dart';
@@ -24,6 +25,7 @@ Future<void> pumpApp(WidgetTester tester) async {
         ChangeNotifierProvider(create: (_) => LocaleProvider()),
         ChangeNotifierProvider(create: (_) => AnimationSettingsProvider()),
         ChangeNotifierProvider(create: (_) => FeedbackSettingsProvider()),
+        ChangeNotifierProvider(create: (_) => NoteNamingProvider()),
       ],
       child: const App(),
     ),
@@ -227,4 +229,57 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Settings'), findsOneWidget);
   });
+
+  testWidgets('cambia los nombres a Do, Re, Mi y lo guarda', (tester) async {
+    await pumpApp(tester);
+    expect(find.text('G'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.settings));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownButton<NoteNaming>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Do, Re, Mi').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sol'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose color for note Sol'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pumpAndSettle();
+    for (final name in ['Re', 'Mi', 'Fa', 'Sol', 'La', 'Si']) {
+      expect(find.text(name), findsOneWidget);
+    }
+    expect(find.text('Do'), findsNWidgets(2));
+
+    // La etiqueta flotante usa el mismo nombre.
+    await tester.tap(find.text('Sol'));
+    await tester.pump();
+    expect(find.widgetWithText(AnimatedNoteLabel, 'Sol'), findsOneWidget);
+    await tester.pumpAndSettle();
+
+    // Un provider nuevo recupera el valor guardado.
+    final reloaded = NoteNamingProvider();
+    addTearDown(reloaded.dispose);
+    await tester.pump();
+    expect(reloaded.naming, NoteNaming.latin);
+  });
+
+  for (final size in const [Size(360, 640), Size(640, 360)]) {
+    testWidgets('los nombres latinos caben en $size', (tester) async {
+      await tester.binding.setSurfaceSize(size);
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await pumpApp(tester);
+      await read<NoteNamingProvider>(tester).setNaming(NoteNaming.latin);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      final note = find.ancestor(of: find.text('Sol'), matching: notes);
+      final noteRect = tester.getRect(note);
+      final textRect = tester.getRect(find.text('Sol'));
+      expect(textRect.top, greaterThanOrEqualTo(noteRect.top));
+      expect(textRect.bottom, lessThanOrEqualTo(noteRect.bottom));
+    });
+  }
 }

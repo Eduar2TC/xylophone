@@ -109,4 +109,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get theme_charcoal => 'Charcoal';
+
+  @override
+  String get note_names => 'Note names';
 }

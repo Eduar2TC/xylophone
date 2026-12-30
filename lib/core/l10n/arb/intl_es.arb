@@ -31,5 +31,6 @@
   "theme_light": "Claro",
   "theme_dark": "Oscuro",
   "theme_ocean": "Océano",
-  "theme_charcoal": "Carbón"
+  "theme_charcoal": "Carbón",
+  "note_names": "Nombres de las notas"
 }

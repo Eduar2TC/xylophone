@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:xylophone/core/helpers/sound.dart';
 import 'package:xylophone/providers/animation_settings_provider.dart';
 import 'package:xylophone/providers/feedback_settings_provider.dart';
+import 'package:xylophone/providers/note_naming_provider.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/widget_effects/animated_note_label.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/widget_effects/sparks.dart';
 
@@ -39,7 +40,7 @@ class _NoteButtonState extends State<NoteButton> {
     return box.localToGlobal(details.localPosition);
   }
 
-  void _showFloatingLabel(TapDownDetails details) {
+  void _showFloatingLabel(TapDownDetails details, String label) {
     if (!mounted) return;
     final Offset globalOffset = _getGlobalOffset(details);
     final overlay = Overlay.of(context);
@@ -47,7 +48,7 @@ class _NoteButtonState extends State<NoteButton> {
     overlayEntry = OverlayEntry(
       builder: (context) => AnimatedNoteLabel(
         startPosition: globalOffset,
-        label: widget.name,
+        label: label,
         onComplete: () => overlayEntry.remove(),
       ),
     );
@@ -71,6 +72,9 @@ class _NoteButtonState extends State<NoteButton> {
   @override
   Widget build(BuildContext context) {
     final animationSettings = Provider.of<AnimationSettingsProvider>(context);
+
+    final label =
+        context.watch<NoteNamingProvider>().naming.labelFor(widget.name);
 
     Widget buttonContent = GestureDetector(
       onTapDown: (details) {
@@ -100,7 +104,7 @@ class _NoteButtonState extends State<NoteButton> {
 
         // Mostrar etiqueta si está habilitada
         if (animationSettings.labelAnimationEnabled) {
-          _showFloatingLabel(details);
+          _showFloatingLabel(details, label);
         }
 
         // Mostrar partículas si están habilitadas
@@ -117,39 +121,34 @@ class _NoteButtonState extends State<NoteButton> {
           ),
         ),
         onPressed: null, // handled by GestureDetector
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Wrap(
-              direction: Axis.horizontal,
-              alignment: WrapAlignment.spaceBetween,
-              children: [
-                Container(
-                  margin: const EdgeInsets.only(left: 10.0),
-                  child: RotatedBox(
-                    quarterTurns: 3,
-                    child: Text(
-                      widget.name,
-                      style: TextStyle(
-                        fontSize: 30,
-                        color: Theme.of(context).textTheme.bodyLarge?.color,
-                        fontWeight: FontWeight.bold,
-                      ),
+            Flexible(
+              // Reduce el nombre si la nota es muy baja o muy estrecha.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: RotatedBox(
+                  quarterTurns: 3,
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 30,
+                      color: Theme.of(context).textTheme.bodyLarge?.color,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
                 ),
-                Container(
-                  margin: const EdgeInsets.only(right: 10.0),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Theme.of(context).colorScheme.secondary,
-                  ),
-                  width: 25,
-                  height: 25,
-                ),
-              ],
-            )
+              ),
+            ),
+            Container(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Theme.of(context).colorScheme.secondary,
+              ),
+              width: 25,
+              height: 25,
+            ),
           ],
         ),
       ),
@@ -158,7 +157,7 @@ class _NoteButtonState extends State<NoteButton> {
     // Envolver en ShakeWidget solo si la vibración está habilitada
     if (animationSettings.vibrationAnimationEnabled) {
       return ShakeWidget(
-        key: ValueKey('${widget.name}_${widget.sound}'),
+        key: ValueKey(widget.sound),
         autoPlay: false,
         enableWebMouseHover: false,
         shakeConstant: ShakeLittleConstant1(),

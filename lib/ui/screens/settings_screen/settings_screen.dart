@@ -5,6 +5,7 @@ import 'package:xylophone/core/l10n/arb_output/generated/app_localizations.dart'
 import 'package:xylophone/providers/animation_settings_provider.dart';
 import 'package:xylophone/providers/feedback_settings_provider.dart';
 import 'package:xylophone/providers/locale_provider.dart';
+import 'package:xylophone/providers/note_naming_provider.dart';
 import 'package:xylophone/providers/notes_provider.dart';
 import 'package:xylophone/providers/theme_provider.dart';
 
@@ -29,6 +30,7 @@ class SettingsScreen extends StatelessWidget {
     final ThemeProvider themeProvider = Provider.of<ThemeProvider>(context);
     final AnimationSettingsProvider animationSettingsProvider = Provider.of<AnimationSettingsProvider>(context);
     final FeedbackSettingsProvider feedbackSettingsProvider = Provider.of<FeedbackSettingsProvider>(context);
+    final NoteNamingProvider noteNamingProvider = Provider.of<NoteNamingProvider>(context);
     final theme = Theme.of(context);
 
     return Scaffold(
@@ -82,6 +84,25 @@ class SettingsScreen extends StatelessWidget {
               },
             ),
           ),
+          ListTile(
+            leading: Icon(Icons.abc, color: theme.iconTheme.color),
+            title: Text(
+              locale.note_names,
+              style: theme.textTheme.bodyLarge,
+            ),
+            trailing: DropdownButton<NoteNaming>(
+              value: noteNamingProvider.naming,
+              dropdownColor: theme.dialogTheme.backgroundColor,
+              style: theme.textTheme.bodyLarge,
+              items: [
+                for (final naming in NoteNaming.values)
+                  DropdownMenuItem(value: naming, child: Text(naming.example)),
+              ],
+              onChanged: (naming) {
+                if (naming != null) noteNamingProvider.setNaming(naming);
+              },
+            ),
+          ),
           Text(
             locale.notes_colors,
             style: theme.textTheme.bodyMedium,
@@ -93,6 +114,7 @@ class SettingsScreen extends StatelessWidget {
               children: List.generate(notesProvider.notes.length + 1, (index) {
                 if (index < notesProvider.notes.length) {
                   final note = notesProvider.notes[index];
+                  final noteLabel = noteNamingProvider.naming.labelFor(note.name);
                   return GestureDetector(
                     onTap: () {
                       Color pickerColor = note.color;
@@ -100,7 +122,7 @@ class SettingsScreen extends StatelessWidget {
                         context: context,
                         builder: (context) {
                           return AlertDialog(
-                            title: Text(locale.choose_color_for_note(note.name)),
+                            title: Text(locale.choose_color_for_note(noteLabel)),
                             content: SingleChildScrollView(
                               child: Theme(
                                 data: theme.copyWith(
@@ -141,8 +163,9 @@ class SettingsScreen extends StatelessWidget {
                       );
                     },
                     child: Container(
-                      width: 32,
+                      constraints: const BoxConstraints(minWidth: 32),
                       height: 42,
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
                       margin: const EdgeInsets.symmetric(horizontal: 8),
                       decoration: BoxDecoration(
                         color: note.color,
@@ -155,7 +178,7 @@ class SettingsScreen extends StatelessWidget {
                       ),
                       child: Center(
                         child: Text(
-                          note.name,
+                          noteLabel,
                           textAlign: TextAlign.center,
                           style: theme.textTheme.bodyLarge?.copyWith(
                             fontWeight: FontWeight.bold,

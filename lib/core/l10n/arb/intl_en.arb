@@ -38,5 +38,6 @@
   "theme_light": "Light",
   "theme_dark": "Dark",
   "theme_ocean": "Ocean",
-  "theme_charcoal": "Charcoal"
+  "theme_charcoal": "Charcoal",
+  "note_names": "Note names"
 }
