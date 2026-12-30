@@ -298,6 +298,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Note names'**
   String get note_names;
+
+  /// No description provided for @play_melody.
+  ///
+  /// In en, this message translates to:
+  /// **'Play a melody'**
+  String get play_melody;
+
+  /// No description provided for @stop_melody.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop the melody'**
+  String get stop_melody;
+
+  /// No description provided for @melody_twinkle.
+  ///
+  /// In en, this message translates to:
+  /// **'Twinkle Twinkle Little Star'**
+  String get melody_twinkle;
+
+  /// No description provided for @melody_cucaracha.
+  ///
+  /// In en, this message translates to:
+  /// **'La Cucaracha'**
+  String get melody_cucaracha;
 }
 
 class _AppLocalizationsDelegate

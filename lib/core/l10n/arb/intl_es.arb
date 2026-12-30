@@ -32,5 +32,9 @@
   "theme_dark": "Oscuro",
   "theme_ocean": "Océano",
   "theme_charcoal": "Carbón",
-  "note_names": "Nombres de las notas"
+  "note_names": "Nombres de las notas",
+  "play_melody": "Tocar una melodía",
+  "stop_melody": "Detener la melodía",
+  "melody_twinkle": "Estrellita, ¿dónde estás?",
+  "melody_cucaracha": "La Cucaracha"
 }

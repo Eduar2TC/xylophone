@@ -39,5 +39,9 @@
   "theme_dark": "Dark",
   "theme_ocean": "Ocean",
   "theme_charcoal": "Charcoal",
-  "note_names": "Note names"
+  "note_names": "Note names",
+  "play_melody": "Play a melody",
+  "stop_melody": "Stop the melody",
+  "melody_twinkle": "Twinkle Twinkle Little Star",
+  "melody_cucaracha": "La Cucaracha"
 }

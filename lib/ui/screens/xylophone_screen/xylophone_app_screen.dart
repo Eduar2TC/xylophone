@@ -5,10 +5,12 @@ import 'package:provider/provider.dart';
 import 'package:xylophone/core/helpers/note_player.dart';
 import 'package:xylophone/core/l10n/arb_output/generated/app_localizations.dart';
 import 'package:xylophone/core/models/note_data.dart';
+import 'package:xylophone/providers/melody_provider.dart';
 import 'package:xylophone/providers/notes_provider.dart';
 import 'package:xylophone/ui/screens/settings_screen/settings_screen.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/animated_note_item.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/circle_button.dart';
+import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/melody_button.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/note_board.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/note_button_wrapper.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/note_entry.dart';
@@ -28,6 +30,9 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> with TickerProv
   late final AnimationController _masterCtrl;
 
   late NotesProvider _notesProvider;
+
+  // Detiene la melodía si la app pasa a segundo plano
+  late final AppLifecycleListener _lifecycleListener;
   bool _initialized = false;
 
   /// Returns a map of sound -> NoteData for O(1) color lookups
@@ -40,6 +45,9 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> with TickerProv
   @override
   void initState() {
     super.initState();
+    _lifecycleListener = AppLifecycleListener(
+      onHide: () => context.read<MelodyProvider>().stop(),
+    );
     _masterCtrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 700),
@@ -57,6 +65,7 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> with TickerProv
 
   @override
   void dispose() {
+    _lifecycleListener.dispose();
     _notesProvider.removeListener(_onNotesChanged);
     _masterCtrl.dispose();
     for (final e in _entries) {
@@ -147,6 +156,13 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> with TickerProv
   void _cancelExit(NoteEntry entry) {
     setState(() => entry.isExiting = false);
     entry.exitCtrl!.reverse();
+  }
+
+  void _openSettings() {
+    context.read<MelodyProvider>().stop();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
+    );
   }
 
   void _removeNote() {
@@ -291,18 +307,19 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> with TickerProv
                   ],
                 ),
 
-                // ── Botón settings ───────────────────────────────────────────
+                // ── Botones settings y melodías ──────────────────────────────
                 Positioned(
                   top: 10,
                   right: 10,
-                  child: IconButton(
-                    highlightColor: Colors.lightBlueAccent.withAlpha(50),
-                    icon: const Icon(Icons.settings, size: 52),
-                    onPressed: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const SettingsScreen()),
-                      );
-                    },
+                  child: Column(
+                    children: [
+                      IconButton(
+                        highlightColor: Colors.lightBlueAccent.withAlpha(50),
+                        icon: const Icon(Icons.settings, size: 52),
+                        onPressed: _openSettings,
+                      ),
+                      const MelodyButton(),
+                    ],
                   ),
                 ),
               ],

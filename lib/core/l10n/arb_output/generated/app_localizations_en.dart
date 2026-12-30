@@ -112,4 +112,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get note_names => 'Note names';
+
+  @override
+  String get play_melody => 'Play a melody';
+
+  @override
+  String get stop_melody => 'Stop the melody';
+
+  @override
+  String get melody_twinkle => 'Twinkle Twinkle Little Star';
+
+  @override
+  String get melody_cucaracha => 'La Cucaracha';
 }

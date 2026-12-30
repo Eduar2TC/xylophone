@@ -4,11 +4,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:xylophone/app/app.dart';
+import 'package:xylophone/core/constants/melodies.dart';
 import 'package:xylophone/core/helpers/note_player.dart';
 import 'package:xylophone/core/helpers/prefs_helper.dart';
 import 'package:xylophone/providers/animation_settings_provider.dart';
 import 'package:xylophone/providers/feedback_settings_provider.dart';
 import 'package:xylophone/providers/locale_provider.dart';
+import 'package:xylophone/providers/melody_provider.dart';
 import 'package:xylophone/providers/note_naming_provider.dart';
 import 'package:xylophone/providers/notes_provider.dart';
 import 'package:xylophone/providers/theme_provider.dart';
@@ -30,6 +32,7 @@ Future<void> pumpApp(WidgetTester tester) async {
           create: (context) => NotePlayer(context.read<FeedbackSettingsProvider>()),
           dispose: (_, player) => player.dispose(),
         ),
+        ChangeNotifierProvider(create: (context) => MelodyProvider(context.read<NotePlayer>())),
         ChangeNotifierProvider(create: (_) => NoteNamingProvider()),
       ],
       child: const App(),
@@ -379,5 +382,96 @@ void main() {
     expect(find.widgetWithText(AnimatedNoteLabel, 'G'), findsOneWidget);
     await tester.pumpAndSettle();
     semantics.dispose();
+  });
+
+  group('melodías', () {
+    Future<void> choose(WidgetTester tester, String name) async {
+      await tester.tap(find.byIcon(Icons.queue_music));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(name));
+      await tester.pump();
+    }
+
+    testWidgets('toca la melodía completa con su ritmo y sin vibrar',
+        (tester) async {
+      final haptics = <MethodCall>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'HapticFeedback.vibrate') haptics.add(call);
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+      await pumpApp(tester);
+      final melodies = read<MelodyProvider>(tester);
+      final played = <int>[];
+      final subscription =
+          read<NotePlayer>(tester).played.listen((e) => played.add(e.sound));
+      addTearDown(subscription.cancel);
+
+      melodies.play(Melody.twinkle);
+      expect(played, [1]);
+      await tester.pump(const Duration(milliseconds: 449));
+      expect(played, [1]);
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(played, [1, 1]);
+
+      for (int i = 0; melodies.isPlaying && i < 100; i++) {
+        await tester.pump(Melody.twinkle.beat);
+      }
+      expect(played, Melody.twinkle.notes.map((note) => note.sound));
+      expect(haptics, isEmpty);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('se elige en el menú y se detiene con el botón', (tester) async {
+      await pumpApp(tester);
+      await choose(tester, 'La Cucaracha');
+      expect(read<MelodyProvider>(tester).current, Melody.cucaracha);
+
+      await tester.tap(find.byIcon(Icons.stop_circle_outlined));
+      await tester.pumpAndSettle();
+      expect(read<MelodyProvider>(tester).isPlaying, isFalse);
+      expect(find.byIcon(Icons.queue_music), findsOneWidget);
+    });
+
+    testWidgets('se detiene al abrir la configuración', (tester) async {
+      await pumpApp(tester);
+      await choose(tester, 'La Cucaracha');
+      await tester.tap(find.byIcon(Icons.settings));
+      await tester.pumpAndSettle();
+      expect(read<MelodyProvider>(tester).isPlaying, isFalse);
+    });
+
+    testWidgets('se detiene al pasar a segundo plano', (tester) async {
+      await pumpApp(tester);
+      await choose(tester, 'La Cucaracha');
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      expect(read<MelodyProvider>(tester).isPlaying, isFalse);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+    });
+
+    for (final size in const [Size(360, 640), Size(640, 360)]) {
+      testWidgets('los botones no tapan ninguna nota en $size', (tester) async {
+        await tester.binding.setSurfaceSize(size);
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await pumpApp(tester);
+        for (final icon in [Icons.settings, Icons.queue_music]) {
+          final button = tester.getRect(
+            find.ancestor(of: find.byIcon(icon), matching: find.byType(IconButton)),
+          );
+          for (int i = 0; i < 8; i++) {
+            expect(button.overlaps(tester.getRect(find.descendant(of: notes.at(i), matching: find.byType(TextButton)))), isFalse);
+          }
+        }
+      });
+    }
   });
 }

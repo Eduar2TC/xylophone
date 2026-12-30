@@ -18,9 +18,9 @@ class NotePlayer {
   /// Las notas en pantalla lo escuchan para mostrar sus animaciones.
   Stream<NotePlayed> get played => _played.stream;
 
-  void play(int sound, {Offset? position}) {
+  void play(int sound, {Offset? position, bool haptic = true}) {
     if (_settings.soundEnabled) Sound.playSound(sound);
-    if (_settings.hapticEnabled) HapticFeedback.mediumImpact();
+    if (haptic && _settings.hapticEnabled) HapticFeedback.mediumImpact();
     _played.add((sound: sound, position: position));
   }
 
