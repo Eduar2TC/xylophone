@@ -1,25 +1,6 @@
 import 'package:flutter/material.dart';
 
 class AppThemes {
-  /// Colores distintos para encendido y apagado, visibles en temas oscuros.
-  static SwitchThemeData _switchTheme({
-    required Color activeTrack,
-    required Color inactiveThumb,
-    required Color inactiveTrack,
-  }) =>
-      SwitchThemeData(
-        thumbColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected)
-              ? Colors.white
-              : inactiveThumb,
-        ),
-        trackColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected)
-              ? activeTrack
-              : inactiveTrack,
-        ),
-      );
-
   static final ThemeData charcoal = ThemeData(
     brightness: Brightness.dark,
     primaryColor: const Color(0xFF23242a),
@@ -51,10 +32,9 @@ class AppThemes {
       titleTextStyle: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
       contentTextStyle: TextStyle(color: Colors.white70, fontSize: 16),
     ),
-    switchTheme: _switchTheme(
-      activeTrack: const Color(0xff2196f3),
-      inactiveThumb: const Color(0xff8f8c93),
-      inactiveTrack: const Color(0xff4b4b4b),
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.all<Color>(const Color(0xff8f8c93)),
+      trackColor: WidgetStateProperty.all<Color>(const Color(0xff4b4b4b)),
     ),
     // Puedes agregar más propiedades si usas ElevatedButton, TextButton, etc.
   );
@@ -84,10 +64,9 @@ class AppThemes {
       titleTextStyle: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
       contentTextStyle: TextStyle(color: Colors.white70, fontSize: 16),
     ),
-    switchTheme: _switchTheme(
-      activeTrack: const Color(0xff1e90c8),
-      inactiveThumb: const Color(0xff82ccdd),
-      inactiveTrack: const Color(0xff3c6382),
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.all<Color>(const Color(0xff82ccdd)),
+      trackColor: WidgetStateProperty.all<Color>(const Color(0xff3c6382)),
     ),
   );
   static final ThemeData light = ThemeData(
@@ -127,10 +106,9 @@ class AppThemes {
       foregroundColor: Colors.white,
       elevation: 0,
     ),
-    switchTheme: _switchTheme(
-      activeTrack: const Color(0xff2196f3),
-      inactiveThumb: const Color(0xff8f8c93),
-      inactiveTrack: const Color(0xff4b4b4b),
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.all<Color>(const Color(0xff8f8c93)),
+      trackColor: WidgetStateProperty.all<Color>(const Color(0xff4b4b4b)),
     ),
     iconTheme: const IconThemeData(color: Colors.white),
     textTheme: const TextTheme(

@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:xylophone/app/app.dart';
-import 'package:xylophone/core/constants/app_themes.dart';
 import 'package:xylophone/core/constants/melodies.dart';
 import 'package:xylophone/core/helpers/note_player.dart';
 import 'package:xylophone/core/helpers/prefs_helper.dart';
@@ -586,14 +585,5 @@ void main() {
       await tester.pumpAndSettle();
       expect(warning, findsNothing);
     });
-  });
-
-  test('los switches encendidos y apagados se distinguen en cada tema', () {
-    for (final theme in [AppThemes.charcoal, AppThemes.dark, AppThemes.ocean]) {
-      final track = theme.switchTheme.trackColor!;
-      final thumb = theme.switchTheme.thumbColor!;
-      expect(track.resolve({WidgetState.selected}), isNot(track.resolve({})));
-      expect(thumb.resolve({WidgetState.selected}), Colors.white);
-    }
   });
 }

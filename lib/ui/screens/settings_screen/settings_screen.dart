@@ -261,6 +261,7 @@ class SettingsScreen extends StatelessWidget {
                 trailing: Switch(
                   value: feedbackSettingsProvider.soundEnabled,
                   onChanged: feedbackSettingsProvider.setSoundEnabled,
+                  activeThumbColor: theme.colorScheme.primary,
                 ),
               ),
               const HapticSettingTile(),
@@ -289,6 +290,7 @@ class SettingsScreen extends StatelessWidget {
                   onChanged: (value) {
                     animationSettingsProvider.setLabelAnimationEnabled(value);
                   },
+                  activeThumbColor: theme.colorScheme.primary,
                 ),
               ),
               ListTile(
@@ -302,6 +304,7 @@ class SettingsScreen extends StatelessWidget {
                   onChanged: (value) {
                     animationSettingsProvider.setParticlesEnabled(value);
                   },
+                  activeThumbColor: theme.colorScheme.primary,
                 ),
               ),
               ListTile(
@@ -315,6 +318,7 @@ class SettingsScreen extends StatelessWidget {
                   onChanged: (value) {
                     animationSettingsProvider.setVibrationAnimationEnabled(value);
                   },
+                  activeThumbColor: theme.colorScheme.primary,
                 ),
               ),
           ]),

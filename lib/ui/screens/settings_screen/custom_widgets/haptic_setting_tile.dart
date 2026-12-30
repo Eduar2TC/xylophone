@@ -53,6 +53,7 @@ class _HapticSettingTileState extends State<HapticSettingTile> {
       trailing: Switch(
         value: settings.hapticEnabled,
         onChanged: settings.setHapticEnabled,
+        activeThumbColor: theme.colorScheme.primary,
       ),
     );
   }
