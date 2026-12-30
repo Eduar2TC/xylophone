@@ -64,9 +64,9 @@ class NoteVibrator(context: Context) {
     private companion object {
         // Intensidad de 1 a 255.
         const val SOFT_MS = 10L
-        const val SOFT_AMPLITUDE = 20
+        const val SOFT_AMPLITUDE = 35
         const val FAINT_MS = 6L
-        const val FAINT_AMPLITUDE = 10
+        const val FAINT_AMPLITUDE = 18
         const val SILENCE_MS = 5000L
     }
 }
