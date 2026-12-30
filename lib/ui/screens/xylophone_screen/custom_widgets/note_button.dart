@@ -1,11 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_shake_animated/flutter_shake_animated.dart';
 import 'package:provider/provider.dart';
-import 'package:xylophone/core/helpers/sound.dart';
+import 'package:xylophone/core/helpers/note_player.dart';
 import 'package:xylophone/providers/animation_settings_provider.dart';
-import 'package:xylophone/providers/feedback_settings_provider.dart';
 import 'package:xylophone/providers/note_naming_provider.dart';
+import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/note_board.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/widget_effects/animated_note_label.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/widget_effects/sparks.dart';
 
@@ -28,40 +29,59 @@ class NoteButton extends StatefulWidget {
 class _NoteButtonState extends State<NoteButton> {
   AnimationController? _shakeController;
 
+  late final NotePlayer _notePlayer;
+  late final StreamSubscription<NotePlayed> _playedSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    _notePlayer = context.read<NotePlayer>();
+    _playedSubscription = _notePlayer.played
+        .where((event) => event.sound == widget.sound)
+        .listen(_onPlayed);
+  }
+
   @override
   void dispose() {
+    _playedSubscription.cancel();
     _shakeController = null;
     super.dispose();
   }
 
-  ///return global offset position
-  Offset _getGlobalOffset(TapDownDetails details) {
-    final RenderBox box = context.findRenderObject() as RenderBox;
-    return box.localToGlobal(details.localPosition);
+  /// Muestra las animaciones activadas cuando suena esta nota.
+  void _onPlayed(NotePlayed event) {
+    final settings = context.read<AnimationSettingsProvider>();
+    final position = event.position ?? _globalCenter();
+
+    if (settings.vibrationAnimationEnabled) {
+      _shakeController?.forward(from: 0);
+    }
+    if (settings.labelAnimationEnabled) _showFloatingLabel(position);
+    if (settings.particlesEnabled) _showSparks(position);
   }
 
-  void _showFloatingLabel(TapDownDetails details, String label) {
-    if (!mounted) return;
-    final Offset globalOffset = _getGlobalOffset(details);
-    final overlay = Overlay.of(context);
-    late OverlayEntry overlayEntry;
+  Offset _globalCenter() {
+    final box = context.findRenderObject()! as RenderBox;
+    return box.localToGlobal(box.size.center(Offset.zero));
+  }
+
+  void _showFloatingLabel(Offset globalPosition) {
+    final naming = context.read<NoteNamingProvider>().naming;
+    late final OverlayEntry overlayEntry;
     overlayEntry = OverlayEntry(
       builder: (context) => AnimatedNoteLabel(
-        startPosition: globalOffset,
-        label: label,
+        startPosition: globalPosition,
+        label: naming.labelFor(widget.name),
         onComplete: () => overlayEntry.remove(),
       ),
     );
-    overlay.insert(overlayEntry);
+    Overlay.of(context).insert(overlayEntry);
   }
 
-  // Show sparks at the tap position (convert local to global coords)
-  void _showSparks(TapDownDetails details) {
-    if (!mounted) return;
-    final Offset globalOffset = _getGlobalOffset(details);
+  void _showSparks(Offset globalPosition) {
     showSparksOverlay(
       context,
-      globalOffset,
+      globalPosition,
       color: widget.color,
       count: 12,
       duration: const Duration(milliseconds: 700),
@@ -76,80 +96,53 @@ class _NoteButtonState extends State<NoteButton> {
     final label =
         context.watch<NoteNamingProvider>().naming.labelFor(widget.name);
 
-    Widget buttonContent = GestureDetector(
-      onTapDown: (details) {
-        if (!mounted) return;
-
-        final animationSettings =
-            Provider.of<AnimationSettingsProvider>(context, listen: false);
-
-        final feedbackSettings =
-            Provider.of<FeedbackSettingsProvider>(context, listen: false);
-
-        if (feedbackSettings.soundEnabled) {
-          Sound.playSound(widget.sound);
-        }
-
-        if (animationSettings.vibrationAnimationEnabled && mounted) {
-          final controller = _shakeController;
-          if (controller != null) {
-            controller.forward(from: 0);
-          }
-        }
-
-        // Vibración si está habilitada
-        if (feedbackSettings.hapticEnabled) {
-          HapticFeedback.mediumImpact();
-        }
-
-        // Mostrar etiqueta si está habilitada
-        if (animationSettings.labelAnimationEnabled) {
-          _showFloatingLabel(details, label);
-        }
-
-        // Mostrar partículas si están habilitadas
-        if (animationSettings.particlesEnabled) {
-          _showSparks(details);
-        }
-      },
-      child: TextButton(
-        style: TextButton.styleFrom(
-          elevation: 10,
-          backgroundColor: widget.color,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(50),
+    final Widget buttonContent = NoteTarget(
+      sound: widget.sound,
+      // Permite tocar la nota con un lector de pantalla.
+      child: Semantics(
+        button: true,
+        label: label,
+        excludeSemantics: true,
+        onTap: () => _notePlayer.play(widget.sound),
+        child: TextButton(
+          style: TextButton.styleFrom(
+            elevation: 10,
+            backgroundColor: widget.color,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(50),
+            ),
           ),
-        ),
-        onPressed: null, // handled by GestureDetector
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Flexible(
-              // Reduce el nombre si la nota es muy baja o muy estrecha.
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: RotatedBox(
-                  quarterTurns: 3,
-                  child: Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 30,
-                      color: Theme.of(context).textTheme.bodyLarge?.color,
-                      fontWeight: FontWeight.bold,
+          onPressed: null, // Los toques los gestiona NoteBoard
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(
+                // Reduce el nombre si la nota es muy baja o muy estrecha.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: RotatedBox(
+                    quarterTurns: 3,
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 30,
+                        color: Theme.of(context).textTheme.bodyLarge?.color,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-            Container(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Theme.of(context).colorScheme.secondary,
+              Container(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Theme.of(context).colorScheme.secondary,
+                ),
+                width: 25,
+                height: 25,
               ),
-              width: 25,
-              height: 25,
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

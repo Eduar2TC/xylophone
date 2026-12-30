@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:xylophone/app/app.dart';
 import 'package:xylophone/core/constants/notes_constants.dart';
+import 'package:xylophone/core/helpers/note_player.dart';
 import 'package:xylophone/core/helpers/sound.dart';
 import 'package:xylophone/providers/animation_settings_provider.dart';
 import 'package:xylophone/providers/feedback_settings_provider.dart';
@@ -26,6 +27,10 @@ void main() {
         ChangeNotifierProvider(create: (_) => LocaleProvider()),
         ChangeNotifierProvider(create: (_) => AnimationSettingsProvider()),
         ChangeNotifierProvider(create: (_) => FeedbackSettingsProvider()),
+        Provider(
+          create: (context) => NotePlayer(context.read<FeedbackSettingsProvider>()),
+          dispose: (_, player) => player.dispose(),
+        ),
         ChangeNotifierProvider(create: (_) => NoteNamingProvider()),
       ],
       child: const App(),

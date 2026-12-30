@@ -2,12 +2,14 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:xylophone/core/helpers/note_player.dart';
 import 'package:xylophone/core/l10n/arb_output/generated/app_localizations.dart';
 import 'package:xylophone/core/models/note_data.dart';
 import 'package:xylophone/providers/notes_provider.dart';
 import 'package:xylophone/ui/screens/settings_screen/settings_screen.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/animated_note_item.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/circle_button.dart';
+import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/note_board.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/note_button_wrapper.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/note_entry.dart';
 
@@ -143,7 +145,7 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> with TickerProv
   }
 
   void _cancelExit(NoteEntry entry) {
-    entry.isExiting = false;
+    setState(() => entry.isExiting = false);
     entry.exitCtrl!.reverse();
   }
 
@@ -174,12 +176,16 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> with TickerProv
           enter: entry.enterAnimation(_masterCtrl),
           exit: entry.exitAnim,
           isInitial: entry.isInitial,
-          child: NoteButtonWrapper(
-            key: ValueKey('note_${entry.note.sound}_$i'),
-            name: entry.note.name,
-            sound: entry.note.sound,
-            color: (_notesBySound[entry.note.sound] ?? entry.note).color,
-            padding: EdgeInsets.fromLTRB(0, 0, paddingRight, 10),
+          // Una nota que está saliendo ya no se puede tocar.
+          child: IgnorePointer(
+            ignoring: entry.isExiting,
+            child: NoteButtonWrapper(
+              key: ValueKey('note_${entry.note.sound}_$i'),
+              name: entry.note.name,
+              sound: entry.note.sound,
+              color: (_notesBySound[entry.note.sound] ?? entry.note).color,
+              padding: EdgeInsets.fromLTRB(0, 0, paddingRight, 10),
+            ),
           ),
         ),
       );
@@ -245,36 +251,41 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> with TickerProv
 
                     // ── Área de notas ────────────────────────────────────────
                     Flexible(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: _entries.isNotEmpty
-                            ? notesList
-                            : [
-                                Expanded(
-                                  child: Center(
-                                    child: TweenAnimationBuilder<double>(
-                                      duration: const Duration(milliseconds: 500),
-                                      curve: Curves.decelerate,
-                                      tween: Tween<double>(begin: 0.0, end: 1.0),
-                                      builder: (context, value, _) => Transform.translate(
-                                        offset: Offset(-width / 2 + value * width / 2, 0),
-                                        child: AnimatedOpacity(
-                                          duration: const Duration(milliseconds: 500),
-                                          opacity: value,
-                                          child: Text(
-                                            AppLocalizations.of(context)!.no_notes_available,
-                                            textAlign: TextAlign.center,
-                                            style: const TextStyle(
-                                              fontSize: 30,
-                                              fontFamily: 'MetronicProBold',
+                      child: NoteBoard(
+                        onNote: (sound, position) => context
+                            .read<NotePlayer>()
+                            .play(sound, position: position),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: _entries.isNotEmpty
+                              ? notesList
+                              : [
+                                  Expanded(
+                                    child: Center(
+                                      child: TweenAnimationBuilder<double>(
+                                        duration: const Duration(milliseconds: 500),
+                                        curve: Curves.decelerate,
+                                        tween: Tween<double>(begin: 0.0, end: 1.0),
+                                        builder: (context, value, _) => Transform.translate(
+                                          offset: Offset(-width / 2 + value * width / 2, 0),
+                                          child: AnimatedOpacity(
+                                            duration: const Duration(milliseconds: 500),
+                                            opacity: value,
+                                            child: Text(
+                                              AppLocalizations.of(context)!.no_notes_available,
+                                              textAlign: TextAlign.center,
+                                              style: const TextStyle(
+                                                fontSize: 30,
+                                                fontFamily: 'MetronicProBold',
+                                              ),
                                             ),
                                           ),
                                         ),
                                       ),
                                     ),
                                   ),
-                                ),
-                            ],
+                              ],
+                        ),
                       ),
                     ),
                   ],

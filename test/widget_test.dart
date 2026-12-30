@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:xylophone/app/app.dart';
+import 'package:xylophone/core/helpers/note_player.dart';
 import 'package:xylophone/core/helpers/prefs_helper.dart';
 import 'package:xylophone/providers/animation_settings_provider.dart';
 import 'package:xylophone/providers/feedback_settings_provider.dart';
@@ -25,6 +26,10 @@ Future<void> pumpApp(WidgetTester tester) async {
         ChangeNotifierProvider(create: (_) => LocaleProvider()),
         ChangeNotifierProvider(create: (_) => AnimationSettingsProvider()),
         ChangeNotifierProvider(create: (_) => FeedbackSettingsProvider()),
+        Provider(
+          create: (context) => NotePlayer(context.read<FeedbackSettingsProvider>()),
+          dispose: (_, player) => player.dispose(),
+        ),
         ChangeNotifierProvider(create: (_) => NoteNamingProvider()),
       ],
       child: const App(),
@@ -282,4 +287,97 @@ void main() {
       expect(textRect.bottom, lessThanOrEqualTo(noteRect.bottom));
     });
   }
+
+  group('arrastrar para tocar', () {
+    /// Registra las notas que suenan, de la más aguda (8) a la más grave (1).
+    List<int> recordPlayed(WidgetTester tester) {
+      final played = <int>[];
+      final subscription =
+          read<NotePlayer>(tester).played.listen((e) => played.add(e.sound));
+      addTearDown(subscription.cancel);
+      return played;
+    }
+
+    testWidgets('toca cada nota al entrar en ella', (tester) async {
+      await pumpApp(tester);
+      final played = recordPlayed(tester);
+      final gesture = await tester.startGesture(tester.getCenter(notes.at(0)));
+      expect(played, [8]);
+
+      // Moverse dentro de la misma nota no la repite.
+      await gesture.moveBy(const Offset(5, 0));
+      expect(played, [8]);
+
+      await gesture.moveTo(tester.getCenter(notes.at(1)));
+      await gesture.moveTo(tester.getCenter(notes.at(0)));
+      expect(played, [8, 7, 8]);
+      await gesture.up();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('un deslizamiento rápido no se salta notas', (tester) async {
+      await pumpApp(tester);
+      final played = recordPlayed(tester);
+      final x = tester.getCenter(notes.first).dx;
+      final gesture =
+          await tester.startGesture(Offset(x, tester.getCenter(notes.first).dy));
+      await gesture.moveTo(Offset(x, tester.getCenter(notes.last).dy));
+      await gesture.up();
+      expect(played, [8, 7, 6, 5, 4, 3, 2, 1]);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('sigue varios dedos por separado', (tester) async {
+      await pumpApp(tester);
+      final played = recordPlayed(tester);
+      final first =
+          await tester.startGesture(tester.getCenter(notes.at(0)), pointer: 1);
+      final second =
+          await tester.startGesture(tester.getCenter(notes.at(4)), pointer: 2);
+      await first.moveTo(tester.getCenter(notes.at(1)));
+      await second.moveTo(tester.getCenter(notes.at(5)));
+      await first.up();
+      await second.up();
+      expect(played, [8, 4, 7, 3]);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('una nota que está saliendo no suena', (tester) async {
+      await pumpApp(tester);
+      final played = recordPlayed(tester);
+      final position = tester.getCenter(notes.last);
+      await tester.tap(remove);
+      await tester.pump();
+      await tester.tapAt(position);
+      expect(played, isEmpty);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('abrir la configuración no toca ninguna nota', (tester) async {
+      await pumpApp(tester);
+      final played = recordPlayed(tester);
+      await tester.tap(find.byIcon(Icons.settings));
+      await tester.pumpAndSettle();
+      expect(played, isEmpty);
+    });
+  });
+
+  testWidgets('tocar una nota desde el código muestra sus animaciones',
+      (tester) async {
+    await pumpApp(tester);
+    read<NotePlayer>(tester).play(5);
+    await tester.pump();
+    expect(find.widgetWithText(AnimatedNoteLabel, 'G'), findsOneWidget);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('un lector de pantalla puede tocar las notas', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpApp(tester);
+    tester.semantics.tap(find.semantics.byLabel('G'));
+    await tester.pump();
+    expect(find.widgetWithText(AnimatedNoteLabel, 'G'), findsOneWidget);
+    await tester.pumpAndSettle();
+    semantics.dispose();
+  });
 }
