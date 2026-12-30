@@ -42,5 +42,19 @@
   "play_melody": "Play a melody",
   "stop_melody": "Stop the melody",
   "melody_twinkle": "Twinkle Twinkle Little Star",
-  "melody_cucaracha": "La Cucaracha"
+  "melody_cucaracha": "La Cucaracha",
+  "listen": "Listen",
+  "follow_the_light": "Follow the light",
+  "stop_lesson": "Stop practicing",
+  "lesson_done_title": "Well done!",
+  "lesson_done_message": "You played {melody}.",
+  "@lesson_done_message": {
+    "placeholders": {
+      "melody": {
+        "type": "String"
+      }
+    }
+  },
+  "repeat": "Play again",
+  "close": "Close"
 }

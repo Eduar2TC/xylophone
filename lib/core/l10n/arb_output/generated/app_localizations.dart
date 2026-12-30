@@ -316,6 +316,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'La Cucaracha'**
   String get melody_cucaracha;
+
+  /// No description provided for @listen.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen'**
+  String get listen;
+
+  /// No description provided for @follow_the_light.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow the light'**
+  String get follow_the_light;
+
+  /// No description provided for @stop_lesson.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop practicing'**
+  String get stop_lesson;
+
+  /// No description provided for @lesson_done_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Well done!'**
+  String get lesson_done_title;
+
+  /// No description provided for @lesson_done_message.
+  ///
+  /// In en, this message translates to:
+  /// **'You played {melody}.'**
+  String lesson_done_message(String melody);
+
+  /// No description provided for @repeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Play again'**
+  String get repeat;
+
+  /// No description provided for @close.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get close;
 }
 
 class _AppLocalizationsDelegate

@@ -50,6 +50,16 @@ class NotesProvider extends ChangeNotifier {
     }
   }
 
+  /// Añade o quita notas del final hasta que haya [count].
+  Future<void> setNoteCount(int count) async {
+    while (notes.length < count && notes.length < noteList.length) {
+      await addNote();
+    }
+    while (notes.length > count) {
+      await removeNote(notes.length - 1);
+    }
+  }
+
   /// Restaura los colores originales sin cambiar qué notas están visibles.
   Future<void> resetColors() async {
     final defaults = {for (final note in noteList) note.sound: note};

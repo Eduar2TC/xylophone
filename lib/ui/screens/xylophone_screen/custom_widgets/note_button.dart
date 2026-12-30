@@ -5,7 +5,9 @@ import 'package:flutter_shake_animated/flutter_shake_animated.dart';
 import 'package:provider/provider.dart';
 import 'package:xylophone/core/helpers/note_player.dart';
 import 'package:xylophone/providers/animation_settings_provider.dart';
+import 'package:xylophone/providers/lesson_provider.dart';
 import 'package:xylophone/providers/note_naming_provider.dart';
+import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/lesson_highlight.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/note_board.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/widget_effects/animated_note_label.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/widget_effects/sparks.dart';
@@ -96,12 +98,16 @@ class _NoteButtonState extends State<NoteButton> {
     final label =
         context.watch<NoteNamingProvider>().naming.labelFor(widget.name);
 
-    final Widget buttonContent = NoteTarget(
+    final isLessonTarget = context
+        .select<LessonProvider, bool>((l) => l.targetSound == widget.sound);
+
+    Widget content = NoteTarget(
       sound: widget.sound,
       // Permite tocar la nota con un lector de pantalla.
       child: Semantics(
         button: true,
         label: label,
+        selected: isLessonTarget,
         excludeSemantics: true,
         onTap: () => _notePlayer.play(widget.sound),
         child: TextButton(
@@ -149,7 +155,7 @@ class _NoteButtonState extends State<NoteButton> {
 
     // Envolver en ShakeWidget solo si la vibración está habilitada
     if (animationSettings.vibrationAnimationEnabled) {
-      return ShakeWidget(
+      content = ShakeWidget(
         key: ValueKey(widget.sound),
         autoPlay: false,
         enableWebMouseHover: false,
@@ -159,11 +165,11 @@ class _NoteButtonState extends State<NoteButton> {
           if (!mounted) return;
           _shakeController = controller;
         },
-        child: buttonContent,
+        child: content,
       );
+    } else {
+      _shakeController = null;
     }
-
-    _shakeController = null;
-    return buttonContent;
+    return LessonHighlight(sound: widget.sound, child: content);
   }
 }

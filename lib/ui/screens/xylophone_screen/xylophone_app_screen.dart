@@ -6,6 +6,7 @@ import 'package:xylophone/core/helpers/haptics.dart';
 import 'package:xylophone/core/helpers/note_player.dart';
 import 'package:xylophone/core/l10n/arb_output/generated/app_localizations.dart';
 import 'package:xylophone/core/models/note_data.dart';
+import 'package:xylophone/providers/lesson_provider.dart';
 import 'package:xylophone/providers/melody_provider.dart';
 import 'package:xylophone/providers/notes_provider.dart';
 import 'package:xylophone/ui/screens/settings_screen/settings_screen.dart';
@@ -31,6 +32,7 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> with TickerProv
   late final AnimationController _masterCtrl;
 
   late NotesProvider _notesProvider;
+  late LessonProvider _lesson;
 
   // Detiene la melodía si la app pasa a segundo plano
   late final AppLifecycleListener _lifecycleListener;
@@ -68,6 +70,7 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> with TickerProv
   void dispose() {
     _lifecycleListener.dispose();
     _notesProvider.removeListener(_onNotesChanged);
+    _lesson.removeListener(_onLessonChanged);
     _masterCtrl.dispose();
     for (final e in _entries) {
       e.dispose();
@@ -96,6 +99,7 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> with TickerProv
     });
 
     _notesProvider.addListener(_onNotesChanged);
+    _lesson = context.read<LessonProvider>()..addListener(_onLessonChanged);
   }
 
   // ─── Sincronización con el provider ─────────────────────────────────────────
@@ -159,6 +163,36 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> with TickerProv
     entry.exitCtrl!.reverse();
   }
 
+  /// Al completar una melodía, felicita y ofrece repetirla.
+  Future<void> _onLessonChanged() async {
+    if (!_lesson.isCompleted) return;
+    final melody = _lesson.melody!;
+    final repeat = await showDialog<bool>(
+      context: context,
+      // Evita cerrarlo sin querer si se sigue tocando.
+      barrierDismissible: false,
+      builder: (context) {
+        final locale = AppLocalizations.of(context)!;
+        return AlertDialog(
+          title: Text(locale.lesson_done_title),
+          content: Text(locale.lesson_done_message(melodyName(locale, melody))),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(locale.close),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(locale.repeat),
+            ),
+          ],
+        );
+      },
+    );
+    if (!mounted) return;
+    await (repeat ?? false ? _lesson.start(melody) : _lesson.stop());
+  }
+
   void _openSettings() {
     context.read<MelodyProvider>().stop();
     Navigator.of(context).push(
@@ -177,6 +211,9 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> with TickerProv
   @override
   Widget build(BuildContext context) {
     final notesProvider = Provider.of<NotesProvider>(context);
+    // Durante la práctica hacen falta todas las notas.
+    final canEditNotes =
+        !context.select<LessonProvider, bool>((l) => l.isActive);
     final width = MediaQuery.of(context).size.width;
     const double basePadding = 55.0;
 
@@ -240,7 +277,7 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> with TickerProv
                                     padding: const EdgeInsets.only(left: 15),
                                     child: CircleButton(
                                       iconData: Icons.remove,
-                                      onPress: _removeNote,
+                                      onPress: canEditNotes ? _removeNote : null,
                                     ),
                                   ),
                                   const Text(
@@ -255,7 +292,7 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> with TickerProv
                                     padding: const EdgeInsets.only(right: 15),
                                     child: CircleButton(
                                       iconData: Icons.add,
-                                      onPress: notesProvider.addNote,
+                                      onPress: canEditNotes ? notesProvider.addNote : null,
                                     ),
                                   ),
                                 ],

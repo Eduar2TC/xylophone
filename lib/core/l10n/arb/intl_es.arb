@@ -35,5 +35,12 @@
   "play_melody": "Tocar una melodía",
   "stop_melody": "Detener la melodía",
   "melody_twinkle": "Estrellita, ¿dónde estás?",
-  "melody_cucaracha": "La Cucaracha"
+  "melody_cucaracha": "La Cucaracha",
+  "listen": "Escuchar",
+  "follow_the_light": "Seguir la luz",
+  "stop_lesson": "Terminar la práctica",
+  "lesson_done_title": "¡Muy bien!",
+  "lesson_done_message": "Has tocado {melody}.",
+  "repeat": "Repetir",
+  "close": "Cerrar"
 }

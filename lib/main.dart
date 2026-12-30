@@ -9,6 +9,7 @@ import 'package:xylophone/core/helpers/note_player.dart';
 import 'package:xylophone/core/helpers/sound.dart';
 import 'package:xylophone/providers/animation_settings_provider.dart';
 import 'package:xylophone/providers/feedback_settings_provider.dart';
+import 'package:xylophone/providers/lesson_provider.dart';
 import 'package:xylophone/providers/locale_provider.dart';
 import 'package:xylophone/providers/melody_provider.dart';
 import 'package:xylophone/providers/note_naming_provider.dart';
@@ -33,6 +34,12 @@ void main() {
           dispose: (_, player) => player.dispose(),
         ),
         ChangeNotifierProvider(create: (context) => MelodyProvider(context.read<NotePlayer>())),
+        ChangeNotifierProvider(
+          create: (context) => LessonProvider(
+            context.read<NotePlayer>(),
+            context.read<NotesProvider>(),
+          ),
+        ),
         ChangeNotifierProvider(create: (_) => NoteNamingProvider()),
       ],
       child: const App(),

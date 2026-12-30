@@ -122,4 +122,27 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get melody_cucaracha => 'La Cucaracha';
+
+  @override
+  String get listen => 'Escuchar';
+
+  @override
+  String get follow_the_light => 'Seguir la luz';
+
+  @override
+  String get stop_lesson => 'Terminar la práctica';
+
+  @override
+  String get lesson_done_title => '¡Muy bien!';
+
+  @override
+  String lesson_done_message(String melody) {
+    return 'Has tocado $melody.';
+  }
+
+  @override
+  String get repeat => 'Repetir';
+
+  @override
+  String get close => 'Cerrar';
 }

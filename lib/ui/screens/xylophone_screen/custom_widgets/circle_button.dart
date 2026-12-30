@@ -3,13 +3,11 @@ import 'package:flutter/material.dart';
 class CircleButton extends StatelessWidget {
   const CircleButton({super.key, this.iconData, this.onPress});
   final IconData? iconData;
-  final Function()? onPress;
+  final VoidCallback? onPress;
   @override
   Widget build(BuildContext context) {
     return TextButton(
-      onPressed: () {
-        onPress!();
-      },
+      onPressed: onPress,
       style: TextButton.styleFrom(
         shape: const CircleBorder(),
         iconColor: const Color(0xFF0F0F0F),

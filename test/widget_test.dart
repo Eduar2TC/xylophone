@@ -10,11 +10,13 @@ import 'package:xylophone/core/helpers/note_player.dart';
 import 'package:xylophone/core/helpers/prefs_helper.dart';
 import 'package:xylophone/providers/animation_settings_provider.dart';
 import 'package:xylophone/providers/feedback_settings_provider.dart';
+import 'package:xylophone/providers/lesson_provider.dart';
 import 'package:xylophone/providers/locale_provider.dart';
 import 'package:xylophone/providers/melody_provider.dart';
 import 'package:xylophone/providers/note_naming_provider.dart';
 import 'package:xylophone/providers/notes_provider.dart';
 import 'package:xylophone/providers/theme_provider.dart';
+import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/lesson_highlight.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/note_button.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/widget_effects/animated_note_label.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/widget_effects/sparks.dart';
@@ -50,12 +52,25 @@ Future<void> pumpApp(
           dispose: (_, player) => player.dispose(),
         ),
         ChangeNotifierProvider(create: (context) => MelodyProvider(context.read<NotePlayer>())),
+        ChangeNotifierProvider(
+          create: (context) => LessonProvider(
+            context.read<NotePlayer>(),
+            context.read<NotesProvider>(),
+          ),
+        ),
         ChangeNotifierProvider(create: (_) => NoteNamingProvider()),
       ],
       child: const App(),
     ),
   );
   await tester.pumpAndSettle();
+}
+
+/// Cambia el tamaño real de la pantalla, también el que ve MediaQuery.
+void setScreenSize(WidgetTester tester, Size size) {
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = size;
+  addTearDown(tester.view.reset);
 }
 
 T read<T>(WidgetTester tester) =>
@@ -303,8 +318,7 @@ void main() {
 
   for (final size in const [Size(360, 640), Size(640, 360)]) {
     testWidgets('los nombres latinos caben en $size', (tester) async {
-      await tester.binding.setSurfaceSize(size);
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+      setScreenSize(tester, size);
       await pumpApp(tester);
       await read<NoteNamingProvider>(tester).setNaming(NoteNaming.latin);
       await tester.pumpAndSettle();
@@ -415,7 +429,8 @@ void main() {
     Future<void> choose(WidgetTester tester, String name) async {
       await tester.tap(find.byIcon(Icons.queue_music));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(name));
+      // La primera es "Escuchar"; la segunda, "Seguir la luz".
+      await tester.tap(find.text(name).first);
       await tester.pump();
     }
 
@@ -475,8 +490,7 @@ void main() {
 
     for (final size in const [Size(360, 640), Size(640, 360)]) {
       testWidgets('los botones no tapan ninguna nota en $size', (tester) async {
-        await tester.binding.setSurfaceSize(size);
-        addTearDown(() => tester.binding.setSurfaceSize(null));
+        setScreenSize(tester, size);
         await pumpApp(tester);
         for (final icon in [Icons.settings, Icons.queue_music]) {
           final button = tester.getRect(
@@ -568,6 +582,119 @@ void main() {
       expect(reloaded.labelAnimationEnabled, isFalse);
       expect(reloaded.particlesEnabled, isFalse);
       expect(reloaded.vibrationAnimationEnabled, isFalse);
+    });
+  });
+
+  group('seguir la luz', () {
+    Finder noteFor(int sound) => find.byWidgetPredicate(
+          (widget) => widget is NoteButton && widget.sound == sound,
+        );
+
+    double opacityOf(WidgetTester tester, int sound) => tester
+        .widget<AnimatedOpacity>(find.descendant(
+          of: noteFor(sound),
+          matching: find.byType(AnimatedOpacity),
+        ))
+        .opacity;
+
+    Future<void> startLesson(WidgetTester tester, String name) async {
+      await tester.tap(find.byIcon(Icons.queue_music));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(name).last);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> playAll(WidgetTester tester, Melody melody) async {
+      for (final note in melody.notes) {
+        await tester.tap(noteFor(note.sound));
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('solo avanza al tocar la nota iluminada', (tester) async {
+      await pumpApp(tester);
+      await startLesson(tester, 'Twinkle Twinkle Little Star');
+      final lesson = read<LessonProvider>(tester);
+      expect(lesson.targetSound, 1);
+      expect(opacityOf(tester, 1), 1);
+      expect(opacityOf(tester, 5), LessonHighlight.dimmedOpacity);
+
+      await tester.tap(noteFor(5));
+      await tester.pumpAndSettle();
+      expect(lesson.step, 0);
+
+      await tester.tap(noteFor(1));
+      await tester.tap(noteFor(1));
+      await tester.pumpAndSettle();
+      expect(lesson.step, 2);
+      expect(lesson.targetSound, 5);
+      expect(opacityOf(tester, 5), 1);
+      expect(opacityOf(tester, 1), LessonHighlight.dimmedOpacity);
+    });
+
+    testWidgets('al completarla se puede repetir o cerrar', (tester) async {
+      await pumpApp(tester);
+      await startLesson(tester, 'La Cucaracha');
+      final lesson = read<LessonProvider>(tester);
+
+      await playAll(tester, Melody.cucaracha);
+      expect(find.text('You played La Cucaracha.'), findsOneWidget);
+      await tester.tap(find.text('Play again'));
+      await tester.pumpAndSettle();
+      expect(lesson.step, 0);
+      expect(lesson.targetSound, 1);
+
+      await playAll(tester, Melody.cucaracha);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+      expect(lesson.isActive, isFalse);
+      expect(opacityOf(tester, 5), 1);
+      expect(find.byIcon(Icons.queue_music), findsOneWidget);
+    });
+
+    testWidgets('muestra las 8 notas y al salir deja las que había',
+        (tester) async {
+      await pumpApp(tester);
+      for (int i = 0; i < 3; i++) {
+        await tester.tap(remove);
+        await tester.pumpAndSettle();
+      }
+      await startLesson(tester, 'La Cucaracha');
+      expect(notes, findsNWidgets(8));
+
+      // Mientras se practica no se pueden quitar notas.
+      await tester.tap(remove);
+      await tester.pumpAndSettle();
+      expect(notes, findsNWidgets(8));
+
+      await tester.tap(find.byIcon(Icons.stop_circle_outlined));
+      await tester.pumpAndSettle();
+      expect(read<LessonProvider>(tester).isActive, isFalse);
+      expect(notes, findsNWidgets(5));
+    });
+
+    testWidgets('sigue donde estaba al volver de la configuración',
+        (tester) async {
+      await pumpApp(tester);
+      await startLesson(tester, 'La Cucaracha');
+      await tester.tap(noteFor(1));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.settings));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.arrow_back));
+      await tester.pumpAndSettle();
+      expect(read<LessonProvider>(tester).step, 1);
+    });
+
+    testWidgets('el menú y el final caben en una pantalla pequeña',
+        (tester) async {
+      setScreenSize(tester, const Size(360, 640));
+      await pumpApp(tester);
+      await startLesson(tester, 'La Cucaracha');
+      await playAll(tester, Melody.cucaracha);
+      expect(find.text('Well done!'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 }
