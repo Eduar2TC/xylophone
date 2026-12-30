@@ -11,10 +11,20 @@ import 'package:xylophone/providers/theme_provider.dart';
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
+  String _themeName(AppLocalizations locale, AppTheme theme) => switch (theme) {
+        AppTheme.system => locale.theme_system,
+        AppTheme.light => locale.theme_light,
+        AppTheme.dark => locale.theme_dark,
+        AppTheme.ocean => locale.theme_ocean,
+        AppTheme.charcoal => locale.theme_charcoal,
+      };
+
   @override
   Widget build(BuildContext context) {
     final LocaleProvider localeProvider = Provider.of<LocaleProvider>(context);
     final AppLocalizations locale = AppLocalizations.of(context)!;
+    // Idioma que se está mostrando, elegido por el usuario o por el dispositivo.
+    final Locale currentLocale = Localizations.localeOf(context);
     final NotesProvider notesProvider = Provider.of<NotesProvider>(context);
     final ThemeProvider themeProvider = Provider.of<ThemeProvider>(context);
     final AnimationSettingsProvider animationSettingsProvider = Provider.of<AnimationSettingsProvider>(context);
@@ -54,7 +64,7 @@ class SettingsScreen extends StatelessWidget {
               style: theme.textTheme.bodyLarge,
             ),
             subtitle: Text(
-              themeProvider.currentTheme.toString().split('.').last,
+              _themeName(locale, themeProvider.currentTheme),
               style: theme.textTheme.bodyMedium,
             ),
             trailing: DropdownButton<AppTheme>(
@@ -64,7 +74,7 @@ class SettingsScreen extends StatelessWidget {
               items: AppTheme.values.map((themeValue) {
                 return DropdownMenuItem(
                   value: themeValue,
-                  child: Text(themeValue.toString().split('.').last),
+                  child: Text(_themeName(locale, themeValue)),
                 );
               }).toList(),
               onChanged: (newTheme) {
@@ -90,7 +100,7 @@ class SettingsScreen extends StatelessWidget {
                         context: context,
                         builder: (context) {
                           return AlertDialog(
-                            title: Text('${locale.choose_color_for_note} ${note.name}'),
+                            title: Text(locale.choose_color_for_note(note.name)),
                             content: SingleChildScrollView(
                               child: Theme(
                                 data: theme.copyWith(
@@ -313,7 +323,7 @@ class SettingsScreen extends StatelessWidget {
               style: theme.textTheme.bodyLarge,
             ),
             subtitle: Text(
-              localeProvider.locale.languageCode == 'en' ? locale.english : locale.spanish,
+              currentLocale.languageCode == 'en' ? locale.english : locale.spanish,
               style: theme.textTheme.bodyMedium,
             ),
             onTap: () {
@@ -326,7 +336,7 @@ class SettingsScreen extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         RadioGroup<Locale>(
-                          groupValue: localeProvider.locale,
+                          groupValue: currentLocale,
                           onChanged: (Locale? value) {
                             if (value != null) {
                               localeProvider.setLocale(value);
@@ -385,7 +395,7 @@ class SettingsScreen extends StatelessWidget {
                 applicationVersion: '1.0.0',
                 applicationIcon: const Icon(Icons.music_note, size: 40),
                 children: [
-                  Text("About Xylophone", style: theme.textTheme.bodyLarge),
+                  Text(locale.about_description, style: theme.textTheme.bodyLarge),
                 ],
               );
             },

@@ -166,4 +166,65 @@ void main() {
     await tester.pumpAndSettle();
     expect(haptics, hasLength(1));
   });
+
+  testWidgets('la interfaz se muestra en español', (tester) async {
+    await pumpApp(tester);
+    await read<LocaleProvider>(tester).setLocale(const Locale('es'));
+    for (int i = 0; i < 8; i++) {
+      await tester.tap(remove);
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('No hay notas disponibles'), findsOneWidget);
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.settings));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownButton<AppTheme>));
+    await tester.pumpAndSettle();
+    for (final name in ['Sistema', 'Claro', 'Oscuro', 'Océano', 'Carbón']) {
+      expect(find.text(name), findsWidgets);
+    }
+    await tester.tap(find.text('Carbón').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('C'));
+    await tester.pumpAndSettle();
+    expect(find.text('Elige color para la nota C'), findsOneWidget);
+  });
+
+  testWidgets('usa el idioma del dispositivo hasta que se elige otro',
+      (tester) async {
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+    tester.platformDispatcher.localesTestValue = const [Locale('es', 'MX')];
+    await pumpApp(tester);
+    await tester.tap(find.byIcon(Icons.settings));
+    await tester.pumpAndSettle();
+    expect(find.text('Configuración'), findsOneWidget);
+
+    final language = find.text('Idioma');
+    await tester.scrollUntilVisible(language, 100,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.tap(language);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<RadioGroup<Locale>>(find.byType(RadioGroup<Locale>)).groupValue,
+      const Locale('es'),
+    );
+    await tester.tap(find.text('Inglés'));
+    await tester.pumpAndSettle();
+    expect(find.text('Language'), findsOneWidget);
+    expect((await PrefsHelper.prefs).getString('selected_locale'), 'en');
+  });
+
+  testWidgets('usa inglés si el idioma del dispositivo no está disponible',
+      (tester) async {
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+    tester.platformDispatcher.localesTestValue = const [Locale('fr')];
+    await pumpApp(tester);
+    await tester.tap(find.byIcon(Icons.settings));
+    await tester.pumpAndSettle();
+    expect(find.text('Settings'), findsOneWidget);
+  });
 }

@@ -42,7 +42,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get terms_of_service => 'Terms of Service';
 
   @override
-  String get version => 'Versión';
+  String get version => 'Version';
 
   @override
   String get language => 'Language';
@@ -54,13 +54,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get english => 'English';
 
   @override
-  String get notes_colors => 'Notes Colors';
+  String get notes_colors => 'Note colors';
 
   @override
-  String get choose_color_for_note => 'Choose color for note';
+  String choose_color_for_note(String note) {
+    return 'Choose color for note $note';
+  }
 
   @override
-  String get ok => 'Ok';
+  String get ok => 'OK';
 
   @override
   String get cancel => 'Cancel';
@@ -86,4 +88,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get animations => 'Animations';
+
+  @override
+  String get no_notes_available => 'No notes available';
+
+  @override
+  String get about_description => 'A colorful xylophone to play and customize.';
+
+  @override
+  String get theme_system => 'System';
+
+  @override
+  String get theme_light => 'Light';
+
+  @override
+  String get theme_dark => 'Dark';
+
+  @override
+  String get theme_ocean => 'Ocean';
+
+  @override
+  String get theme_charcoal => 'Charcoal';
 }

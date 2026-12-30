@@ -57,7 +57,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get notes_colors => 'Colores de las notas';
 
   @override
-  String get choose_color_for_note => 'Elige color para la nota';
+  String choose_color_for_note(String note) {
+    return 'Elige color para la nota $note';
+  }
 
   @override
   String get ok => 'Aceptar';
@@ -79,11 +81,33 @@ class AppLocalizationsEs extends AppLocalizations {
   String get other => 'Otro';
 
   @override
-  String get particles => 'Particulas';
+  String get particles => 'Partículas';
 
   @override
-  String get vibration_animation => 'Animación de Vibración';
+  String get vibration_animation => 'Animación de vibración';
 
   @override
   String get animations => 'Animaciones';
+
+  @override
+  String get no_notes_available => 'No hay notas disponibles';
+
+  @override
+  String get about_description =>
+      'Un xilófono de colores para tocar y personalizar.';
+
+  @override
+  String get theme_system => 'Sistema';
+
+  @override
+  String get theme_light => 'Claro';
+
+  @override
+  String get theme_dark => 'Oscuro';
+
+  @override
+  String get theme_ocean => 'Océano';
+
+  @override
+  String get theme_charcoal => 'Carbón';
 }

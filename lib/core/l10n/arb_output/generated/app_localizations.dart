@@ -164,7 +164,7 @@ abstract class AppLocalizations {
   /// No description provided for @version.
   ///
   /// In en, this message translates to:
-  /// **'Versión'**
+  /// **'Version'**
   String get version;
 
   /// No description provided for @language.
@@ -188,19 +188,19 @@ abstract class AppLocalizations {
   /// No description provided for @notes_colors.
   ///
   /// In en, this message translates to:
-  /// **'Notes Colors'**
+  /// **'Note colors'**
   String get notes_colors;
 
   /// No description provided for @choose_color_for_note.
   ///
   /// In en, this message translates to:
-  /// **'Choose color for note'**
-  String get choose_color_for_note;
+  /// **'Choose color for note {note}'**
+  String choose_color_for_note(String note);
 
   /// No description provided for @ok.
   ///
   /// In en, this message translates to:
-  /// **'Ok'**
+  /// **'OK'**
   String get ok;
 
   /// No description provided for @cancel.
@@ -250,6 +250,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Animations'**
   String get animations;
+
+  /// No description provided for @no_notes_available.
+  ///
+  /// In en, this message translates to:
+  /// **'No notes available'**
+  String get no_notes_available;
+
+  /// No description provided for @about_description.
+  ///
+  /// In en, this message translates to:
+  /// **'A colorful xylophone to play and customize.'**
+  String get about_description;
+
+  /// No description provided for @theme_system.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get theme_system;
+
+  /// No description provided for @theme_light.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get theme_light;
+
+  /// No description provided for @theme_dark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get theme_dark;
+
+  /// No description provided for @theme_ocean.
+  ///
+  /// In en, this message translates to:
+  /// **'Ocean'**
+  String get theme_ocean;
+
+  /// No description provided for @theme_charcoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Charcoal'**
+  String get theme_charcoal;
 }
 
 class _AppLocalizationsDelegate

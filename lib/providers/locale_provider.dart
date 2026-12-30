@@ -3,13 +3,14 @@ import 'package:xylophone/core/constants/l10n_constants.dart';
 import 'package:xylophone/core/helpers/prefs_helper.dart';
 
 class LocaleProvider extends ChangeNotifier {
-  Locale _locale = const Locale('en');
+  Locale? _locale;
 
   LocaleProvider() {
     loadLocale();
   }
 
-  Locale get locale => _locale;
+  /// Idioma elegido por el usuario, o null para usar el del dispositivo.
+  Locale? get locale => _locale;
 
   Future<void> setLocale(Locale locale) async {
     if (!L10n.all.contains(locale)) return;
@@ -26,8 +27,10 @@ class LocaleProvider extends ChangeNotifier {
     }
   }
 
-  void clearLocale() {
-    _locale = const Locale('en');
+  /// Vuelve a usar el idioma del dispositivo.
+  Future<void> clearLocale() async {
+    _locale = null;
     notifyListeners();
+    await (await PrefsHelper.prefs).remove('selected_locale');
   }
 }

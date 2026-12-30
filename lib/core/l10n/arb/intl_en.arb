@@ -10,13 +10,20 @@
   "contact": "Contact",
   "privacy_policy": "Privacy Policy",
   "terms_of_service": "Terms of Service",
-  "version": "Versión",
+  "version": "Version",
   "language": "Language",
   "spanish": "Spanish",
   "english": "English",
-  "notes_colors": "Notes Colors",
-  "choose_color_for_note": "Choose color for note",
-  "ok": "Ok",
+  "notes_colors": "Note colors",
+  "choose_color_for_note": "Choose color for note {note}",
+  "@choose_color_for_note": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "ok": "OK",
   "cancel": "Cancel",
   "reset_colors": "Reset colors?",
   "are_you_sure_you_want_to_reset_the_colors_of_the_notes": "Are you sure you want to reset the colors of the notes?",
@@ -24,5 +31,12 @@
   "other": "Other",
   "particles": "Particles",
   "vibration_animation": "Vibration animation",
-  "animations": "Animations"
+  "animations": "Animations",
+  "no_notes_available": "No notes available",
+  "about_description": "A colorful xylophone to play and customize.",
+  "theme_system": "System",
+  "theme_light": "Light",
+  "theme_dark": "Dark",
+  "theme_ocean": "Ocean",
+  "theme_charcoal": "Charcoal"
 }

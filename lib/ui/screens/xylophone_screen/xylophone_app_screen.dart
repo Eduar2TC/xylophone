@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:xylophone/core/l10n/arb_output/generated/app_localizations.dart';
 import 'package:xylophone/core/models/note_data.dart';
 import 'package:xylophone/providers/notes_provider.dart';
 import 'package:xylophone/ui/screens/settings_screen/settings_screen.dart';
@@ -260,9 +261,10 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> with TickerProv
                                         child: AnimatedOpacity(
                                           duration: const Duration(milliseconds: 500),
                                           opacity: value,
-                                          child: const Text(
-                                            'No notes available',
-                                            style: TextStyle(
+                                          child: Text(
+                                            AppLocalizations.of(context)!.no_notes_available,
+                                            textAlign: TextAlign.center,
+                                            style: const TextStyle(
                                               fontSize: 30,
                                               fontFamily: 'MetronicProBold',
                                             ),
