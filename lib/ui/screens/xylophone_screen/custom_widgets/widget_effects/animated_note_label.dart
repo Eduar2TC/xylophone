@@ -8,11 +8,11 @@ class AnimatedNoteLabel extends StatefulWidget {
   final VoidCallback onComplete;
 
   const AnimatedNoteLabel({
-    Key? key,
+    super.key,
     required this.startPosition,
     required this.label,
     required this.onComplete,
-  }) : super(key: key);
+  });
 
   @override
   State<AnimatedNoteLabel> createState() => _AnimatedNoteLabelState();
@@ -63,23 +63,26 @@ class _AnimatedNoteLabelState extends State<AnimatedNoteLabel> with SingleTicker
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: _controller,
-      builder: (_, __) {
+      builder: (_, _) {
         return Positioned(
           left: widget.startPosition.dx + _horizontal.value,
           top: widget.startPosition.dy + _vertical.value,
-          child: Opacity(
-            opacity: _opacity.value,
-            child: Transform.scale(
-              scale: _scale.value,
-              child: Text(
-                widget.label,
-                style: const TextStyle(
-                  fontSize: 32,
-                  fontFamily: 'MetronicProBold',
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                  shadows: [Shadow(blurRadius: 8, color: Colors.black)],
-                  decoration: TextDecoration.none,
+          // Decorativa: no debe capturar los toques dirigidos a las notas.
+          child: IgnorePointer(
+            child: Opacity(
+              opacity: _opacity.value,
+              child: Transform.scale(
+                scale: _scale.value,
+                child: Text(
+                  widget.label,
+                  style: const TextStyle(
+                    fontSize: 32,
+                    fontFamily: 'MetronicProBold',
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                    shadows: [Shadow(blurRadius: 8, color: Colors.black)],
+                    decoration: TextDecoration.none,
+                  ),
                 ),
               ),
             ),

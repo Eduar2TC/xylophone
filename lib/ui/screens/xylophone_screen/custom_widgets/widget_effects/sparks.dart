@@ -83,14 +83,13 @@ class _SparksOverlay extends StatefulWidget {
   final VoidCallback onComplete;
 
   const _SparksOverlay({
-    Key? key,
     required this.startPosition,
     required this.color,
     required this.count,
     required this.duration,
     required this.maxDistance,
     required this.onComplete,
-  }) : super(key: key);
+  });
 
   @override
   State<_SparksOverlay> createState() => _SparksOverlayState();
@@ -214,7 +213,7 @@ class _SparksPainter extends CustomPainter {
 
       // ── Glow pass (wide, very transparent) ──────────────────────────────
       final glowPaint = Paint()
-        ..color = color.withOpacity(0.25 * opacity)
+        ..color = color.withValues(alpha: 0.25 * opacity)
         ..strokeWidth = p.width * scale * 3.5
         ..strokeCap = StrokeCap.round
         ..style = PaintingStyle.stroke
@@ -224,7 +223,7 @@ class _SparksPainter extends CustomPainter {
 
       // ── Core pass (narrow, bright) ───────────────────────────────────────
       final corePaint = Paint()
-        ..color = color.withOpacity(opacity)
+        ..color = color.withValues(alpha: opacity)
         ..strokeWidth = p.width * scale
         ..strokeCap = StrokeCap.round
         ..style = PaintingStyle.stroke;
@@ -234,7 +233,7 @@ class _SparksPainter extends CustomPainter {
       // ── Bright head dot ──────────────────────────────────────────────────
       final dotRadius = p.width * scale * 1.2;
       final dotPaint = Paint()
-        ..color = Color.lerp(color, Colors.white, 0.6)!.withOpacity(opacity)
+        ..color = Color.lerp(color, Colors.white, 0.6)!.withValues(alpha: opacity)
         ..style = PaintingStyle.fill;
 
       canvas.drawCircle(Offset(tipX, tipY), dotRadius, dotPaint);

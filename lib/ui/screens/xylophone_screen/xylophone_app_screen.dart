@@ -9,11 +9,9 @@ import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/animated_no
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/circle_button.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/note_button_wrapper.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/note_entry.dart';
-//TODO:Refactorizar del como se toma la propiedad del color. Antes funcionaba correctamente.
-// Antes seguardaba y tomaba correctamaente de shared preferences, al cambiar por Entries, 
-//se pierde la referencia al color guardado y se asigna el color por defecto del provider, lo que hace que no se vea el cambio de color en las notas. Se debe revisar como se asigna el color a las notas y asegurarse de que se tome correctamente de shared preferences o del provider, para que el cambio de color funcione correctamente.
+
 class XylophoneAppScreen extends StatefulWidget {
-  const XylophoneAppScreen({Key? key}) : super(key: key);
+  const XylophoneAppScreen({super.key});
 
   @override
   State<XylophoneAppScreen> createState() => _XylophoneAppScreenState();
@@ -112,22 +110,40 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> with TickerProv
       }
     }
 
-    // Salidas: entries que ya no están en el provider
+    // Salidas: entries que ya no están en el provider, o que han vuelto a él
+    // antes de que terminara su animación de salida.
     for (final entry in List<NoteEntry>.from(_entries)) {
       final stillExists = newNotes.any((n) => n.sound == entry.note.sound);
-      if (!stillExists && entry.exitCtrl == null) {
-        final exitCtrl = AnimationController(
+      if (!stillExists && !entry.isExiting) {
+        _startExit(entry);
+      } else if (stillExists && entry.isExiting) {
+        _cancelExit(entry);
+      }
+    }
+  }
+
+  void _startExit(NoteEntry entry) {
+    final exitCtrl = entry.exitCtrl ??
+        AnimationController(
           vsync: this,
           duration: const Duration(milliseconds: 300),
         );
-        setState(() => entry.exitCtrl = exitCtrl);
+    setState(() {
+      entry.exitCtrl = exitCtrl;
+      entry.isExiting = true;
+    });
 
-        exitCtrl.forward().whenComplete(() {
-          setState(() => _entries.remove(entry));
-          entry.dispose();
-        });
-      }
-    }
+    // Si la salida se cancela con reverse(), este callback no se ejecuta.
+    exitCtrl.forward().whenComplete(() {
+      if (!mounted) return;
+      setState(() => _entries.remove(entry));
+      entry.dispose();
+    });
+  }
+
+  void _cancelExit(NoteEntry entry) {
+    entry.isExiting = false;
+    entry.exitCtrl!.reverse();
   }
 
   void _removeNote() {

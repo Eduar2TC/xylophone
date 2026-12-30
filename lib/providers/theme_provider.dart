@@ -31,7 +31,6 @@ class ThemeProvider extends ChangeNotifier {
   };
 
   AppTheme _currentTheme = AppTheme.charcoal;
-  VoidCallback? _platformBrightnessListener;
 
   ThemeProvider() {
     loadTheme();
@@ -42,28 +41,7 @@ class ThemeProvider extends ChangeNotifier {
     if (themeKey != null) {
       _currentTheme = AppThemeExtension.fromStorageKey(themeKey);
     }
-    _setupSystemThemeListener();
     notifyListeners();
-  }
-
-  void _setupSystemThemeListener() {
-    _removePlatformBrightnessListener();
-    
-    if (_currentTheme == AppTheme.system) {
-      _platformBrightnessListener = () {
-        notifyListeners();
-      };
-      WidgetsBinding.instance.platformDispatcher.onPlatformBrightnessChanged =
-          _platformBrightnessListener;
-    }
-  }
-
-  void _removePlatformBrightnessListener() {
-    if (_platformBrightnessListener != null) {
-      WidgetsBinding.instance.platformDispatcher.onPlatformBrightnessChanged =
-          null;
-      _platformBrightnessListener = null;
-    }
   }
 
   AppTheme get currentTheme => _currentTheme;
@@ -71,28 +49,14 @@ class ThemeProvider extends ChangeNotifier {
   Future<void> setTheme(AppTheme theme) async {
     _currentTheme = theme;
     (await PrefsHelper.prefs).setString('app_theme', theme.storageKey);
-    _setupSystemThemeListener();
     notifyListeners();
   }
 
   ThemeMode get themeMode => _themeModeMap[_currentTheme] ?? ThemeMode.system;
 
-  ThemeData get themeData {
-    if (_currentTheme == AppTheme.system) {
-      final platformBrightness = WidgetsBinding.instance.platformDispatcher.platformBrightness;
-      if (platformBrightness == Brightness.dark) {
-        return AppThemes.dark;
-      } else {
-        return AppThemes.light;
-      }
-    }
-    
-    return _themeMap[_currentTheme] ?? AppThemes.charcoal;
-  }
+  /// Con [AppTheme.system], MaterialApp elige entre [lightTheme] y [darkTheme]
+  /// según [themeMode] y reacciona solo a los cambios del dispositivo.
+  ThemeData get lightTheme => _themeMap[_currentTheme] ?? AppThemes.light;
 
-  @override
-  void dispose() {
-    _removePlatformBrightnessListener();
-    super.dispose();
-  }
+  ThemeData get darkTheme => _themeMap[_currentTheme] ?? AppThemes.dark;
 }

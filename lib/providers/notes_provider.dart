@@ -7,10 +7,10 @@ class NotesProvider extends ChangeNotifier {
   List<NoteData> notes = List<NoteData>.from(noteList);
 
   NotesProvider() {
-    lodadColors();
+    loadColors();
   }
 
-  Future<void> lodadColors() async {
+  Future<void> loadColors() async {
     for (int i = 0; i < notes.length; i++) {
       final colorValue = (await PrefsHelper.prefs).getInt('note_color_$i');
       if (colorValue != null) {
@@ -26,7 +26,6 @@ class NotesProvider extends ChangeNotifier {
 
   Future<void> removeNote(int index) async {
     if (index < 0 || index >= notes.length) return;
-    notifyListeners();
     notes.removeAt(index);
     notifyListeners();
   }
@@ -51,12 +50,16 @@ class NotesProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> resetNotes() async {
-    notes = List<NoteData>.from(noteList);
-    for (int i = 0; i < notes.length; i++) {
-      (await PrefsHelper.prefs).setInt('note_color_$i', notes[i].color.toARGB32());
-    }
+  /// Restaura los colores originales sin cambiar qué notas están visibles.
+  Future<void> resetColors() async {
+    final defaults = {for (final note in noteList) note.sound: note};
+    notes = [for (final note in notes) defaults[note.sound]!];
     notifyListeners();
+
+    final prefs = await PrefsHelper.prefs;
+    for (int i = 0; i < noteList.length; i++) {
+      await prefs.remove('note_color_$i');
+    }
   }
 
   Future<void> updateNoteColor(int index, Color color) async {

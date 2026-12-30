@@ -1,8 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:xylophone/app/app.dart';
+import 'package:xylophone/core/constants/notes_constants.dart';
+import 'package:xylophone/core/helpers/sound.dart';
 import 'package:xylophone/providers/animation_settings_provider.dart';
+import 'package:xylophone/providers/feedback_settings_provider.dart';
 import 'package:xylophone/providers/locale_provider.dart';
 import 'package:xylophone/providers/notes_provider.dart';
 import 'package:xylophone/providers/theme_provider.dart';
@@ -10,6 +15,8 @@ import 'package:xylophone/providers/theme_provider.dart';
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+  // Sin await: la interfaz no espera a que carguen los sonidos.
+  unawaited(Sound.preload(noteList.map((note) => note.sound)));
   runApp(
     MultiProvider(
       providers: [
@@ -17,6 +24,7 @@ void main() {
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
         ChangeNotifierProvider(create: (_) => LocaleProvider()),
         ChangeNotifierProvider(create: (_) => AnimationSettingsProvider()),
+        ChangeNotifierProvider(create: (_) => FeedbackSettingsProvider()),
       ],
       child: const App(),
     ),

@@ -3,6 +3,7 @@ import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 import 'package:provider/provider.dart';
 import 'package:xylophone/core/l10n/arb_output/generated/app_localizations.dart';
 import 'package:xylophone/providers/animation_settings_provider.dart';
+import 'package:xylophone/providers/feedback_settings_provider.dart';
 import 'package:xylophone/providers/locale_provider.dart';
 import 'package:xylophone/providers/notes_provider.dart';
 import 'package:xylophone/providers/theme_provider.dart';
@@ -17,6 +18,7 @@ class SettingsScreen extends StatelessWidget {
     final NotesProvider notesProvider = Provider.of<NotesProvider>(context);
     final ThemeProvider themeProvider = Provider.of<ThemeProvider>(context);
     final AnimationSettingsProvider animationSettingsProvider = Provider.of<AnimationSettingsProvider>(context);
+    final FeedbackSettingsProvider feedbackSettingsProvider = Provider.of<FeedbackSettingsProvider>(context);
     final theme = Theme.of(context);
 
     return Scaffold(
@@ -170,7 +172,7 @@ class SettingsScreen extends StatelessWidget {
                               TextButton(
                                 child: Text(locale.ok),
                                 onPressed: () {
-                                  notesProvider.resetNotes();
+                                  notesProvider.resetColors();
                                   Navigator.of(context).pop();
                                 },
                               ),
@@ -223,8 +225,8 @@ class SettingsScreen extends StatelessWidget {
                   style: theme.textTheme.bodyLarge,
                 ),
                 trailing: Switch(
-                  value: true,
-                  onChanged: (value) {},
+                  value: feedbackSettingsProvider.soundEnabled,
+                  onChanged: feedbackSettingsProvider.setSoundEnabled,
                   activeThumbColor: theme.colorScheme.primary,
                 ),
               ),
@@ -235,8 +237,8 @@ class SettingsScreen extends StatelessWidget {
                   style: theme.textTheme.bodyLarge,
                 ),
                 trailing: Switch(
-                  value: false,
-                  onChanged: (value) {},
+                  value: feedbackSettingsProvider.hapticEnabled,
+                  onChanged: feedbackSettingsProvider.setHapticEnabled,
                   activeThumbColor: theme.colorScheme.primary,
                 ),
               ),

@@ -1,37 +1,169 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:xylophone/app/app.dart';
+import 'package:xylophone/core/helpers/prefs_helper.dart';
+import 'package:xylophone/providers/animation_settings_provider.dart';
+import 'package:xylophone/providers/feedback_settings_provider.dart';
+import 'package:xylophone/providers/locale_provider.dart';
 import 'package:xylophone/providers/notes_provider.dart';
-import 'package:xylophone/ui/screens/xylophone_app_screen.dart';
+import 'package:xylophone/providers/theme_provider.dart';
+import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/note_button.dart';
+import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/widget_effects/animated_note_label.dart';
+
+Future<void> pumpApp(WidgetTester tester) async {
+  SharedPreferences.setMockInitialValues({});
+  await PrefsHelper.init();
+  await tester.pumpWidget(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => NotesProvider()),
+        ChangeNotifierProvider(create: (_) => ThemeProvider()),
+        ChangeNotifierProvider(create: (_) => LocaleProvider()),
+        ChangeNotifierProvider(create: (_) => AnimationSettingsProvider()),
+        ChangeNotifierProvider(create: (_) => FeedbackSettingsProvider()),
+      ],
+      child: const App(),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+T read<T>(WidgetTester tester) =>
+    tester.element(find.byType(App)).read<T>();
 
 void main() {
-  testWidgets('Xylophone tiles add/remove test', (WidgetTester tester) async {
-    await tester.pumpWidget(
-      ChangeNotifierProvider(
-        create: (_) => NotesProvider(),
-        child: const MaterialApp(
-          home: XylophoneApp(),
-        ),
-      ),
-    );
+  final notes = find.byType(NoteButton);
+  final add = find.byIcon(Icons.add);
+  final remove = find.byIcon(Icons.remove);
 
-    // Verifica que hay al menos un tile al inicio
-    expect(find.text('C'), findsWidgets);
+  testWidgets('quita todas las notas y vuelve a añadir una', (tester) async {
+    await pumpApp(tester);
+    expect(notes, findsNWidgets(8));
 
-    // Elimina todos los tiles
     for (int i = 0; i < 8; i++) {
-      await tester.tap(find.byIcon(Icons.remove));
+      await tester.tap(remove);
       await tester.pumpAndSettle();
     }
+    expect(notes, findsNothing);
+    expect(find.text('No notes available'), findsOneWidget);
 
-    // Verifica que aparece el mensaje de "No more tiles" (ajusta el texto según tu app)
-    expect(find.textContaining('No more'), findsOneWidget);
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    expect(notes, findsOneWidget);
+  });
 
-    // Añade un tile
-    await tester.tap(find.byIcon(Icons.add));
+  testWidgets('una nota añadida durante su salida sigue visible',
+      (tester) async {
+    await pumpApp(tester);
+    await tester.tap(remove);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    expect(notes, findsNWidgets(8));
+
+    // Quitar, añadir y quitar otra vez termina sin la nota.
+    await tester.tap(remove);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(add);
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(remove);
+    await tester.pumpAndSettle();
+    expect(notes, findsNWidgets(7));
+  });
+
+  testWidgets('la etiqueta flotante no captura los toques', (tester) async {
+    await pumpApp(tester);
+    final labels = find.byType(AnimatedNoteLabel);
+    await tester.tapAt(tester.getCenter(notes.at(3)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    await tester.tapAt(
+      tester.getCenter(find.descendant(of: labels, matching: find.byType(Text))),
+    );
+    await tester.pump();
+    expect(labels, findsNWidgets(2));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('restablecer colores no devuelve las notas quitadas',
+      (tester) async {
+    await pumpApp(tester);
+    final provider = read<NotesProvider>(tester);
+    final original = provider.notes.first.color;
+    await provider.updateNoteColor(0, Colors.black);
+    await tester.tap(remove);
     await tester.pumpAndSettle();
 
-    // Verifica que aparece el tile 'C' de nuevo
-    expect(find.text('C'), findsWidgets);
+    await provider.resetColors();
+    await tester.pumpAndSettle();
+    expect(provider.notes.first.color, original);
+    expect(notes, findsNWidgets(7));
+    expect((await PrefsHelper.prefs).getInt('note_color_0'), isNull);
+  });
+
+  testWidgets('el tema system sigue el brillo del dispositivo', (tester) async {
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+    await pumpApp(tester);
+    Brightness brightness() => Theme.of(tester.element(notes.first)).brightness;
+
+    final provider = read<ThemeProvider>(tester);
+    await provider.setTheme(AppTheme.system);
+    await tester.pumpAndSettle();
+    expect(brightness(), Brightness.light);
+
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    await tester.pumpAndSettle();
+    expect(brightness(), Brightness.dark);
+
+    await provider.setTheme(AppTheme.light);
+    await tester.pumpAndSettle();
+    expect(brightness(), Brightness.light);
+  });
+
+  testWidgets('los ajustes de sonido y vibración funcionan y se guardan',
+      (tester) async {
+    final haptics = <MethodCall>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'HapticFeedback.vibrate') haptics.add(call);
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    await pumpApp(tester);
+    await tester.tap(notes.first);
+    await tester.pumpAndSettle();
+    expect(haptics, hasLength(1));
+
+    await tester.tap(find.byIcon(Icons.settings));
+    await tester.pumpAndSettle();
+    for (final label in ['Sound on touch', 'Vibrate on touch']) {
+      final toggle = find.descendant(
+        of: find.widgetWithText(ListTile, label),
+        matching: find.byType(Switch),
+      );
+      await tester.ensureVisible(toggle);
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(tester.widget<Switch>(toggle).value, isFalse);
+    }
+    final prefs = await PrefsHelper.prefs;
+    expect(prefs.getBool('sound_enabled'), isFalse);
+    expect(prefs.getBool('haptic_enabled'), isFalse);
+
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pumpAndSettle();
+    await tester.tap(notes.first);
+    await tester.pumpAndSettle();
+    expect(haptics, hasLength(1));
   });
 }

@@ -4,6 +4,7 @@ import 'package:flutter_shake_animated/flutter_shake_animated.dart';
 import 'package:provider/provider.dart';
 import 'package:xylophone/core/helpers/sound.dart';
 import 'package:xylophone/providers/animation_settings_provider.dart';
+import 'package:xylophone/providers/feedback_settings_provider.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/widget_effects/animated_note_label.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/widget_effects/sparks.dart';
 
@@ -78,7 +79,12 @@ class _NoteButtonState extends State<NoteButton> {
         final animationSettings =
             Provider.of<AnimationSettingsProvider>(context, listen: false);
 
-        Sound.playSound(widget.sound);
+        final feedbackSettings =
+            Provider.of<FeedbackSettingsProvider>(context, listen: false);
+
+        if (feedbackSettings.soundEnabled) {
+          Sound.playSound(widget.sound);
+        }
 
         if (animationSettings.vibrationAnimationEnabled && mounted) {
           final controller = _shakeController;
@@ -88,7 +94,7 @@ class _NoteButtonState extends State<NoteButton> {
         }
 
         // Vibración si está habilitada
-        if (animationSettings.vibrationAnimationEnabled && mounted) {
+        if (feedbackSettings.hapticEnabled) {
           HapticFeedback.mediumImpact();
         }
 

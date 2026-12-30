@@ -9,8 +9,11 @@ class NoteEntry {
   /// Para items en runtime: un controller propio.
   final AnimationController enterCtrl;
 
-  /// Solo existe mientras la nota está saliendo.
+  /// Se crea la primera vez que la nota sale.
   AnimationController? exitCtrl;
+
+  /// true mientras la nota se está quitando de la pantalla.
+  bool isExiting = false;
 
   /// true = usa el stagger del master. false = entra desde la derecha.
   final bool isInitial;
@@ -43,7 +46,7 @@ class NoteEntry {
     return CurvedAnimation(parent: enterCtrl, curve: Curves.easeOut);
   }
 
-  /// Animation de salida, o null si el item no está saliendo.
+  /// Animation de salida, o null si el item nunca ha salido.
   Animation<double>? get exitAnim => exitCtrl;
 
   /// Libera solo los controllers que le pertenecen.

@@ -1,73 +1,75 @@
 import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/foundation.dart';
 
 class Sound {
-  static final Map<int, List<AudioPlayer>> _playerPools = {};
   static const int playersPerNote = 4;
 
-  // Crear el pool para una nota específica si no existe
-  static Future<void> _createPoolIfNeeded(int note) async {
-    if (_playerPools.containsKey(note)) return; // Ya existe
+  /// Se guarda el Future para que los toques simultáneos esperen la misma carga.
+  static final Map<int, Future<List<AudioPlayer>>> _playerPools = {};
+  static final Map<int, int> _nextPlayer = {};
 
-    _playerPools[note] = [];
+  /// Permite sustituir el player en los tests.
+  @visibleForTesting
+  static AudioPlayer Function() createPlayer = AudioPlayer.new;
 
-    for (int i = 0; i < playersPerNote; i++) {
-      final player = AudioPlayer();
-      await player.setPlayerMode(PlayerMode.lowLatency);
-      await player.setVolume(1.0);
-      // Precarga el asset para este player
-      await player.setSource(AssetSource('audio/note$note.wav'));
-      _playerPools[note]!.add(player);
-    }
-  }
-
-  static void playSound(int option) async {
+  /// Carga las notas por adelantado para que el primer toque suene al instante.
+  static Future<void> preload(Iterable<int> notes) async {
     try {
-      // Crear pool para esta nota si no existe
-      await _createPoolIfNeeded(option);
-
-      // Buscar un player que no esté reproduciendo
-      for (var player in _playerPools[option]!) {
-        if (player.state != PlayerState.playing) {
-          await player.play(AssetSource('audio/note$option.wav'));
-          return; // Encontramos uno disponible, terminamos aquí
-        }
-      }
-
-      // Si llegamos aquí, todos están ocupados
-      // Usar el primero y detenerlo
-      final firstPlayer = _playerPools[option]!.first;
-      await firstPlayer.stop();
-      await firstPlayer.play(AssetSource('audio/note$option.wav'));
+      await Future.wait(notes.map(_poolFor));
     } catch (e) {
-      print('Error reproduciendo nota $option: $e');
+      debugPrint('Error precargando los sonidos: $e');
     }
   }
 
-  // Cambiar volumen de todos los players
-  static void setVolume(double volume) {
-    for (var players in _playerPools.values) {
-      for (var player in players) {
-        player.setVolume(volume);
+  static Future<List<AudioPlayer>> _poolFor(int note) =>
+      _playerPools[note] ??= _createPool(note);
+
+  static Future<List<AudioPlayer>> _createPool(int note) async {
+    final players = <AudioPlayer>[];
+    try {
+      for (int i = 0; i < playersPerNote; i++) {
+        final player = createPlayer();
+        players.add(player);
+        await player.setPlayerMode(PlayerMode.lowLatency);
+        // Mantiene el audio cargado después de stop().
+        await player.setReleaseMode(ReleaseMode.stop);
+        await player.setSource(AssetSource('audio/note$note.wav'));
       }
+      return players;
+    } catch (_) {
+      // Permite reintentar la carga en el siguiente toque.
+      _playerPools.remove(note);
+      for (final player in players) {
+        player.dispose().ignore();
+      }
+      rethrow;
     }
   }
 
-  // Detener todos los sonidos
-  static void stopAll() {
-    for (var players in _playerPools.values) {
-      for (var player in players) {
-        player.stop();
-      }
+  /// Usa los players por turnos: en lowLatency Android no avisa cuando termina
+  /// un sonido, así que su estado no sirve para saber cuál está libre.
+  static Future<void> playSound(int note) async {
+    try {
+      final players = await _poolFor(note);
+      final index = _nextPlayer[note] ?? 0;
+      _nextPlayer[note] = (index + 1) % players.length;
+
+      final player = players[index];
+      await player.stop();
+      await player.resume();
+    } catch (e) {
+      debugPrint('Error reproduciendo nota $note: $e');
     }
   }
 
-  // Limpiar todo (opcional)
-  static void dispose() {
-    for (var players in _playerPools.values) {
-      for (var player in players) {
-        player.dispose();
-      }
-    }
+  static Future<void> dispose() async {
+    final pools = _playerPools.values.toList();
     _playerPools.clear();
+    _nextPlayer.clear();
+    for (final pool in pools) {
+      for (final player in await pool) {
+        await player.dispose();
+      }
+    }
   }
 }
