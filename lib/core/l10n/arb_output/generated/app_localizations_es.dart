@@ -87,10 +87,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get vibration_animation => 'Sacudir la nota';
 
   @override
-  String get vibration_blocked_by_system =>
-      'La vibración táctil está desactivada en los ajustes del teléfono';
-
-  @override
   String get animations => 'Animaciones';
 
   @override

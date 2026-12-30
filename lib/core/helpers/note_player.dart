@@ -1,6 +1,7 @@
 import 'dart:async';
+import 'dart:ui';
 
-import 'package:flutter/services.dart';
+import 'package:xylophone/core/helpers/haptics.dart';
 import 'package:xylophone/core/helpers/sound.dart';
 import 'package:xylophone/providers/feedback_settings_provider.dart';
 
@@ -20,7 +21,7 @@ class NotePlayer {
 
   void play(int sound, {Offset? position, bool haptic = true}) {
     if (_settings.soundEnabled) Sound.playSound(sound);
-    if (haptic && _settings.hapticEnabled) HapticFeedback.mediumImpact();
+    if (haptic && _settings.hapticEnabled) Haptics.vibrate();
     _played.add((sound: sound, position: position));
   }
 

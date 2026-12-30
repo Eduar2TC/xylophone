@@ -6,9 +6,9 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:xylophone/app/app.dart';
 import 'package:xylophone/core/constants/melodies.dart';
+import 'package:xylophone/core/helpers/haptics.dart';
 import 'package:xylophone/core/helpers/note_player.dart';
 import 'package:xylophone/core/helpers/prefs_helper.dart';
-import 'package:xylophone/core/helpers/system_haptics.dart';
 import 'package:xylophone/providers/animation_settings_provider.dart';
 import 'package:xylophone/providers/feedback_settings_provider.dart';
 import 'package:xylophone/providers/locale_provider.dart';
@@ -142,15 +142,15 @@ void main() {
       (tester) async {
     final haptics = <MethodCall>[];
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
+      Haptics.channel,
       (call) async {
-        if (call.method == 'HapticFeedback.vibrate') haptics.add(call);
+        haptics.add(call);
         return null;
       },
     );
     addTearDown(
       () => tester.binding.defaultBinaryMessenger
-          .setMockMethodCallHandler(SystemChannels.platform, null),
+          .setMockMethodCallHandler(Haptics.channel, null),
     );
     await pumpApp(tester);
     await tester.tap(notes.first);
@@ -399,15 +399,15 @@ void main() {
         (tester) async {
       final haptics = <MethodCall>[];
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
+        Haptics.channel,
         (call) async {
-          if (call.method == 'HapticFeedback.vibrate') haptics.add(call);
+          haptics.add(call);
           return null;
         },
       );
       addTearDown(
         () => tester.binding.defaultBinaryMessenger
-            .setMockMethodCallHandler(SystemChannels.platform, null),
+            .setMockMethodCallHandler(Haptics.channel, null),
       );
       await pumpApp(tester);
       final melodies = read<MelodyProvider>(tester);
@@ -556,34 +556,6 @@ void main() {
       expect(reloaded.labelAnimationEnabled, isFalse);
       expect(reloaded.particlesEnabled, isFalse);
       expect(reloaded.vibrationAnimationEnabled, isFalse);
-    });
-
-    testWidgets('avisa si el teléfono bloquea la vibración', (tester) async {
-      var systemEnabled = false;
-      final messenger = tester.binding.defaultBinaryMessenger;
-      messenger.setMockMethodCallHandler(
-          SystemHaptics.channel, (_) async => systemEnabled);
-      addTearDown(
-          () => messenger.setMockMethodCallHandler(SystemHaptics.channel, null));
-      final warning =
-          find.text('Touch vibration is turned off in your phone settings');
-
-      await pumpApp(tester);
-      await openSettings(tester);
-      expect(warning, findsOneWidget);
-
-      // Con el switch de la app apagado, el aviso sobra.
-      await toggle(tester, 'Vibrate on touch');
-      expect(warning, findsNothing);
-      await toggle(tester, 'Vibrate on touch');
-      expect(warning, findsOneWidget);
-
-      // Se actualiza al volver de los ajustes del teléfono.
-      systemEnabled = true;
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-      await tester.pumpAndSettle();
-      expect(warning, findsNothing);
     });
   });
 }

@@ -245,12 +245,6 @@ abstract class AppLocalizations {
   /// **'Shake the note'**
   String get vibration_animation;
 
-  /// No description provided for @vibration_blocked_by_system.
-  ///
-  /// In en, this message translates to:
-  /// **'Touch vibration is turned off in your phone settings'**
-  String get vibration_blocked_by_system;
-
   /// No description provided for @animations.
   ///
   /// In en, this message translates to:

@@ -8,7 +8,6 @@ import 'package:xylophone/providers/locale_provider.dart';
 import 'package:xylophone/providers/note_naming_provider.dart';
 import 'package:xylophone/providers/notes_provider.dart';
 import 'package:xylophone/providers/theme_provider.dart';
-import 'package:xylophone/ui/screens/settings_screen/custom_widgets/haptic_setting_tile.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -263,7 +262,17 @@ class SettingsScreen extends StatelessWidget {
                   onChanged: feedbackSettingsProvider.setSoundEnabled,
                 ),
               ),
-              const HapticSettingTile(),
+              ListTile(
+                leading: Icon(Icons.vibration, color: theme.iconTheme.color),
+                title: Text(
+                  locale.vibration,
+                  style: theme.textTheme.bodyLarge,
+                ),
+                trailing: Switch(
+                  value: feedbackSettingsProvider.hapticEnabled,
+                  onChanged: feedbackSettingsProvider.setHapticEnabled,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 8),
