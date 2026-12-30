@@ -768,17 +768,25 @@ void main() {
     });
   });
 
-  testWidgets('muestra el nombre Xiphone en la app y en Acerca de',
-      (tester) async {
-    await pumpApp(tester);
-    expect(find.text('XIPHONE'), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.settings));
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('About'), 100,
-        scrollable: find.byType(Scrollable).first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('About'));
-    await tester.pumpAndSettle();
-    expect(find.text('Xiphone'), findsOneWidget);
-  });
+  for (final (language, about, name) in [
+    ('en', 'About', 'XyloTapp'),
+    ('es', 'Acerca de', 'XiloTapp'),
+  ]) {
+    testWidgets('muestra el nombre $name con la app en "$language"',
+        (tester) async {
+      await pumpApp(tester);
+      await read<LocaleProvider>(tester).setLocale(Locale(language));
+      await tester.pumpAndSettle();
+      expect(find.text(name.toUpperCase()), findsOneWidget);
+      expect(tester.widget<Title>(find.byType(Title)).title, name);
+      await tester.tap(find.byIcon(Icons.settings));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text(about), 100,
+          scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(about));
+      await tester.pumpAndSettle();
+      expect(find.text(name), findsOneWidget);
+    });
+  }
 }

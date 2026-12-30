@@ -95,6 +95,12 @@ abstract class AppLocalizations {
     Locale('es'),
   ];
 
+  /// No description provided for @app_name.
+  ///
+  /// In en, this message translates to:
+  /// **'XyloTapp'**
+  String get app_name;
+
   /// No description provided for @settings.
   ///
   /// In en, this message translates to:

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 import 'package:provider/provider.dart';
-import 'package:xylophone/core/constants/app_constants.dart';
 import 'package:xylophone/core/l10n/arb_output/generated/app_localizations.dart';
 import 'package:xylophone/providers/animation_settings_provider.dart';
 import 'package:xylophone/providers/feedback_settings_provider.dart';
@@ -396,7 +395,7 @@ class SettingsScreen extends StatelessWidget {
             onTap: () {
               showAboutDialog(
                 context: context,
-                applicationName: appName,
+                applicationName: AppLocalizations.of(context)!.app_name,
                 applicationVersion: '1.0.0',
                 applicationIcon: const Icon(Icons.music_note, size: 40),
                 children: [

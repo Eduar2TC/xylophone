@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Nombre bajo el icono. Debe coincidir con app_name en los .arb. -->
+    <string name="app_name">XyloTapp</string>
+</resources>

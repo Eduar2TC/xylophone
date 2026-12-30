@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:xylophone/core/constants/app_constants.dart';
 import 'package:xylophone/core/helpers/note_player.dart';
 import 'package:xylophone/core/l10n/arb_output/generated/app_localizations.dart';
 import 'package:xylophone/core/models/note_data.dart';
@@ -295,7 +294,7 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> with TickerProv
                                     ),
                                   ),
                                   Text(
-                                    appName.toUpperCase(),
+                                    AppLocalizations.of(context)!.app_name.toUpperCase(),
                                     style: const TextStyle(
                                       fontFamily: 'MetronicProBold',
                                       fontSize: 25,
