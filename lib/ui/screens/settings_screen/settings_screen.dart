@@ -241,43 +241,28 @@ class SettingsScreen extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Divider(color: theme.dividerColor),
-          Text(
-            locale.functionality,
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          ListView(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            children: [
-              ListTile(
-                leading: Icon(Icons.music_note, color: theme.iconTheme.color),
-                title: Text(
-                  locale.sound,
-                  style: theme.textTheme.bodyLarge,
-                ),
-                trailing: Switch(
-                  value: feedbackSettingsProvider.soundEnabled,
-                  onChanged: feedbackSettingsProvider.setSoundEnabled,
-                ),
+          // La vibración es el único ajuste de esta sección.
+          if (feedbackSettingsProvider.hapticAvailable) ...[
+            Text(
+              locale.functionality,
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.bold,
               ),
-              if (feedbackSettingsProvider.hapticAvailable)
-                ListTile(
-                  leading: Icon(Icons.vibration, color: theme.iconTheme.color),
-                  title: Text(
-                    locale.vibration,
-                    style: theme.textTheme.bodyLarge,
-                  ),
-                  trailing: Switch(
-                    value: feedbackSettingsProvider.hapticEnabled,
-                    onChanged: feedbackSettingsProvider.setHapticEnabled,
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Divider(color: theme.dividerColor),
+            ),
+            ListTile(
+              leading: Icon(Icons.vibration, color: theme.iconTheme.color),
+              title: Text(
+                locale.vibration,
+                style: theme.textTheme.bodyLarge,
+              ),
+              trailing: Switch(
+                value: feedbackSettingsProvider.hapticEnabled,
+                onChanged: feedbackSettingsProvider.setHapticEnabled,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Divider(color: theme.dividerColor),
+          ],
           Text(
             locale.animations,
             style: theme.textTheme.titleLarge?.copyWith(

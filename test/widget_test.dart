@@ -152,7 +152,7 @@ void main() {
     expect(brightness(), Brightness.light);
   });
 
-  testWidgets('los ajustes de sonido y vibración funcionan y se guardan',
+  testWidgets('el ajuste de vibración funciona y se guarda',
       (tester) async {
     await pumpApp(tester, prefs: {'haptic_enabled': true});
     await tester.tap(notes.first);
@@ -161,18 +161,15 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.settings));
     await tester.pumpAndSettle();
-    for (final label in ['Sound on touch', 'Vibrate on touch']) {
-      final toggle = find.descendant(
-        of: find.widgetWithText(ListTile, label),
-        matching: find.byType(Switch),
-      );
-      await tester.ensureVisible(toggle);
-      await tester.tap(toggle);
-      await tester.pumpAndSettle();
-      expect(tester.widget<Switch>(toggle).value, isFalse);
-    }
+    final toggle = find.descendant(
+      of: find.widgetWithText(ListTile, 'Vibrate on touch'),
+      matching: find.byType(Switch),
+    );
+    await tester.ensureVisible(toggle);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Switch>(toggle).value, isFalse);
     final prefs = await PrefsHelper.prefs;
-    expect(prefs.getBool('sound_enabled'), isFalse);
     expect(prefs.getBool('haptic_enabled'), isFalse);
 
     await tester.tap(find.byIcon(Icons.arrow_back));
@@ -202,7 +199,8 @@ void main() {
     await pumpApp(tester, hasVibrator: false);
     await tester.tap(find.byIcon(Icons.settings));
     await tester.pumpAndSettle();
-    expect(find.text('Sound on touch'), findsOneWidget);
+    expect(find.text('Animations'), findsOneWidget);
+    expect(find.text('Functionality'), findsNothing);
     expect(find.text('Vibrate on touch'), findsNothing);
   });
 

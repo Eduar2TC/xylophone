@@ -24,9 +24,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get functionality => 'Funcionalidad';
 
   @override
-  String get sound => 'Sonido al tocar';
-
-  @override
   String get vibration => 'Vibración al tocar';
 
   @override

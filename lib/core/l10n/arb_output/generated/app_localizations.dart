@@ -125,12 +125,6 @@ abstract class AppLocalizations {
   /// **'Functionality'**
   String get functionality;
 
-  /// No description provided for @sound.
-  ///
-  /// In en, this message translates to:
-  /// **'Sound on touch'**
-  String get sound;
-
   /// No description provided for @vibration.
   ///
   /// In en, this message translates to:

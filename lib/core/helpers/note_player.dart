@@ -24,7 +24,7 @@ class NotePlayer {
     Offset? position,
     NoteVibration vibration = NoteVibration.soft,
   }) {
-    if (_settings.soundEnabled) Sound.playSound(sound);
+    Sound.playSound(sound);
     if (_settings.hapticEnabled) Haptics.vibrate(vibration);
     _played.add((sound: sound, position: position));
   }

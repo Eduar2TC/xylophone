@@ -24,9 +24,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get functionality => 'Functionality';
 
   @override
-  String get sound => 'Sound on touch';
-
-  @override
   String get vibration => 'Vibrate on touch';
 
   @override
