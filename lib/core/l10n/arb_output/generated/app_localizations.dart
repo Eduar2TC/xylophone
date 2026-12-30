@@ -358,6 +358,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Close'**
   String get close;
+
+  /// No description provided for @lesson_mistakes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No mistakes} =1{1 mistake} other{{count} mistakes}}'**
+  String lesson_mistakes(int count);
+
+  /// No description provided for @lesson_stars.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of 3 stars'**
+  String lesson_stars(int count);
 }
 
 class _AppLocalizationsDelegate

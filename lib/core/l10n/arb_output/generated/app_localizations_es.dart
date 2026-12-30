@@ -145,4 +145,21 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get close => 'Cerrar';
+
+  @override
+  String lesson_mistakes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fallos',
+      one: '1 fallo',
+      zero: 'Sin fallos',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String lesson_stars(int count) {
+    return '$count de 3 estrellas';
+  }
 }

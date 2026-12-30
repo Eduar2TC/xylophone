@@ -42,5 +42,7 @@
   "lesson_done_title": "¡Muy bien!",
   "lesson_done_message": "Has tocado {melody}.",
   "repeat": "Repetir",
-  "close": "Cerrar"
+  "close": "Cerrar",
+  "lesson_mistakes": "{count, plural, =0{Sin fallos} =1{1 fallo} other{{count} fallos}}",
+  "lesson_stars": "{count} de 3 estrellas"
 }

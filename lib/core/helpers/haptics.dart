@@ -3,8 +3,6 @@ import 'package:flutter/services.dart';
 
 /// Intensidad de la vibración al sonar una nota.
 enum NoteVibration {
-  none,
-
   /// Al tocar una nota.
   soft,
 
@@ -31,7 +29,6 @@ class Haptics {
   }
 
   static Future<void> vibrate(NoteVibration vibration) async {
-    if (vibration == NoteVibration.none) return;
     try {
       if (_isAndroid) {
         // HapticFeedback no vibra si la vibración táctil del sistema está

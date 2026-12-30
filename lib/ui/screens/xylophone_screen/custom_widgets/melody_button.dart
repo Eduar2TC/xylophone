@@ -4,6 +4,7 @@ import 'package:xylophone/core/constants/melodies.dart';
 import 'package:xylophone/core/l10n/arb_output/generated/app_localizations.dart';
 import 'package:xylophone/providers/lesson_provider.dart';
 import 'package:xylophone/providers/melody_provider.dart';
+import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/star_rating.dart';
 
 String melodyName(AppLocalizations locale, Melody melody) => switch (melody) {
       Melody.twinkle => locale.melody_twinkle,
@@ -36,6 +37,7 @@ class MelodyButton extends StatelessWidget {
       required IconData icon,
       required String mode,
       required VoidCallback onSelected,
+      int? stars,
     }) =>
         PopupMenuItem(
           value: onSelected,
@@ -46,7 +48,14 @@ class MelodyButton extends StatelessWidget {
               melodyName(locale, melody),
               style: theme.textTheme.bodyLarge,
             ),
-            subtitle: Text(mode, style: theme.textTheme.bodyMedium),
+            subtitle: Wrap(
+              spacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(mode, style: theme.textTheme.bodyMedium),
+                if (stars != null) StarRating(stars: stars, size: 16),
+              ],
+            ),
           ),
         );
 
@@ -69,6 +78,7 @@ class MelodyButton extends StatelessWidget {
             melody,
             icon: Icons.lightbulb_outline,
             mode: locale.follow_the_light,
+            stars: lesson.bestStars(melody),
             onSelected: () => lesson.start(melody),
           ),
       ],

@@ -18,6 +18,7 @@ import 'package:xylophone/providers/notes_provider.dart';
 import 'package:xylophone/providers/theme_provider.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/lesson_highlight.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/note_button.dart';
+import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/star_rating.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/widget_effects/animated_note_label.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/widget_effects/sparks.dart';
 
@@ -695,6 +696,75 @@ void main() {
       await playAll(tester, Melody.cucaracha);
       expect(find.text('Well done!'), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+
+    /// Falla [mistakes] veces y luego completa La Cucaracha.
+    Future<void> completeWith(WidgetTester tester, int mistakes) async {
+      for (int i = 0; i < mistakes; i++) {
+        await tester.tap(noteFor(8));
+      }
+      await playAll(tester, Melody.cucaracha);
+    }
+
+    testWidgets('da estrellas según los fallos y guarda el mejor resultado',
+        (tester) async {
+      await pumpApp(tester);
+      final lesson = read<LessonProvider>(tester);
+      final total = Melody.cucaracha.notes.length;
+      expect(lesson.bestStars(Melody.cucaracha), isNull);
+      await startLesson(tester, 'La Cucaracha');
+
+      // Un tercio de fallos: 1 estrella.
+      await completeWith(tester, total ~/ 3);
+      expect(lesson.stars, 1);
+      expect(find.text('${total ~/ 3} mistakes'), findsOneWidget);
+      expect(lesson.bestStars(Melody.cucaracha), 1);
+
+      await tester.tap(find.text('Play again'));
+      await tester.pumpAndSettle();
+      expect(lesson.mistakes, 0);
+      await completeWith(tester, 1);
+      expect(lesson.stars, 3);
+      expect(find.text('1 mistake'), findsOneWidget);
+
+      // Un resultado peor no reemplaza al mejor.
+      await tester.tap(find.text('Play again'));
+      await tester.pumpAndSettle();
+      await completeWith(tester, 5);
+      expect(lesson.stars, 2);
+      expect(lesson.bestStars(Melody.cucaracha), 3);
+      expect((await PrefsHelper.prefs).getInt('best_stars_cucaracha'), 3);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('las notas rozadas al deslizar no son fallos', (tester) async {
+      await pumpApp(tester);
+      await startLesson(tester, 'La Cucaracha');
+      final lesson = read<LessonProvider>(tester);
+      await tester.tap(noteFor(1));
+      final gesture = await tester.startGesture(tester.getCenter(noteFor(1)));
+      await gesture.moveTo(tester.getCenter(noteFor(4)));
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(lesson.step, 2);
+      expect(lesson.mistakes, 0);
+
+      await tester.tap(noteFor(4));
+      await tester.pumpAndSettle();
+      expect(lesson.mistakes, 1);
+    });
+
+    testWidgets('el menú muestra el mejor resultado guardado', (tester) async {
+      await pumpApp(tester, prefs: {'best_stars_cucaracha': 2});
+      await tester.tap(find.byIcon(Icons.queue_music));
+      await tester.pumpAndSettle();
+      final rating = find.byType(StarRating);
+      expect(tester.widget<StarRating>(rating).stars, 2);
+      expect(
+        find.descendant(of: rating, matching: find.byIcon(Icons.star)),
+        findsNWidgets(2),
+      );
     });
   });
 }

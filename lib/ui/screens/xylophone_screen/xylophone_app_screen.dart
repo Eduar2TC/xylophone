@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:xylophone/core/helpers/haptics.dart';
 import 'package:xylophone/core/helpers/note_player.dart';
 import 'package:xylophone/core/l10n/arb_output/generated/app_localizations.dart';
 import 'package:xylophone/core/models/note_data.dart';
@@ -16,6 +15,7 @@ import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/melody_butt
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/note_board.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/note_button_wrapper.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/note_entry.dart';
+import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/star_rating.dart';
 
 class XylophoneAppScreen extends StatefulWidget {
   const XylophoneAppScreen({super.key});
@@ -167,6 +167,8 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> with TickerProv
   Future<void> _onLessonChanged() async {
     if (!_lesson.isCompleted) return;
     final melody = _lesson.melody!;
+    final stars = _lesson.stars;
+    final mistakes = _lesson.mistakes;
     final repeat = await showDialog<bool>(
       context: context,
       // Evita cerrarlo sin querer si se sigue tocando.
@@ -175,7 +177,18 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> with TickerProv
         final locale = AppLocalizations.of(context)!;
         return AlertDialog(
           title: Text(locale.lesson_done_title),
-          content: Text(locale.lesson_done_message(melodyName(locale, melody))),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              StarRating(stars: stars, size: 48),
+              const SizedBox(height: 12),
+              Text(
+                locale.lesson_done_message(melodyName(locale, melody)),
+                textAlign: TextAlign.center,
+              ),
+              Text(locale.lesson_mistakes(mistakes)),
+            ],
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
@@ -310,9 +323,7 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> with TickerProv
                             context.read<NotePlayer>().play(
                                   sound,
                                   position: position,
-                                  vibration: dragged
-                                      ? NoteVibration.faint
-                                      : NoteVibration.soft,
+                                  dragged: dragged,
                                 ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
