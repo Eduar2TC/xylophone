@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:xylophone/core/constants/melodies.dart';
+import 'package:xylophone/core/helpers/haptics.dart';
 import 'package:xylophone/core/helpers/note_player.dart';
 
 /// Toca melodías nota a nota a través de [NotePlayer].
@@ -35,7 +36,7 @@ class MelodyProvider extends ChangeNotifier {
     if (index >= melody.notes.length) return stop();
     final note = melody.notes[index];
     // Sin vibración: nadie está tocando la pantalla.
-    _notePlayer.play(note.sound, haptic: false);
+    _notePlayer.play(note.sound, vibration: NoteVibration.none);
     _timer = Timer(melody.beat * note.beats, () => _playFrom(melody, index + 1));
   }
 

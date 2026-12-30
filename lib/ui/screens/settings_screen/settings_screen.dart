@@ -262,17 +262,18 @@ class SettingsScreen extends StatelessWidget {
                   onChanged: feedbackSettingsProvider.setSoundEnabled,
                 ),
               ),
-              ListTile(
-                leading: Icon(Icons.vibration, color: theme.iconTheme.color),
-                title: Text(
-                  locale.vibration,
-                  style: theme.textTheme.bodyLarge,
+              if (feedbackSettingsProvider.hapticAvailable)
+                ListTile(
+                  leading: Icon(Icons.vibration, color: theme.iconTheme.color),
+                  title: Text(
+                    locale.vibration,
+                    style: theme.textTheme.bodyLarge,
+                  ),
+                  trailing: Switch(
+                    value: feedbackSettingsProvider.hapticEnabled,
+                    onChanged: feedbackSettingsProvider.setHapticEnabled,
+                  ),
                 ),
-                trailing: Switch(
-                  value: feedbackSettingsProvider.hapticEnabled,
-                  onChanged: feedbackSettingsProvider.setHapticEnabled,
-                ),
-              ),
             ],
           ),
           const SizedBox(height: 8),

@@ -21,7 +21,9 @@ class NoteTarget extends StatelessWidget {
 class NoteBoard extends StatefulWidget {
   const NoteBoard({super.key, required this.onNote, required this.child});
 
-  final void Function(int sound, Offset globalPosition) onNote;
+  /// [dragged] es true si el dedo llegó a la nota deslizándose.
+  final void Function(int sound, Offset globalPosition, {required bool dragged})
+      onNote;
   final Widget child;
 
   @override
@@ -46,11 +48,13 @@ class _NoteBoardState extends State<NoteBoard> {
     return null;
   }
 
-  void _moveTo(int pointer, Offset position) {
+  void _moveTo(int pointer, Offset position, {required bool dragged}) {
     final sound = _soundAt(position);
     final previous = _pointers[pointer]?.sound;
     _pointers[pointer] = (position: position, sound: sound);
-    if (sound != null && sound != previous) widget.onNote(sound, position);
+    if (sound != null && sound != previous) {
+      widget.onNote(sound, position, dragged: dragged);
+    }
   }
 
   void _onPointerMove(PointerMoveEvent event) {
@@ -59,7 +63,7 @@ class _NoteBoardState extends State<NoteBoard> {
     final delta = event.position - start;
     final steps = (delta.distance / _step).ceil();
     for (int i = 1; i <= steps; i++) {
-      _moveTo(event.pointer, start + delta * (i / steps));
+      _moveTo(event.pointer, start + delta * (i / steps), dragged: true);
     }
   }
 
@@ -67,7 +71,8 @@ class _NoteBoardState extends State<NoteBoard> {
   Widget build(BuildContext context) {
     return Listener(
       behavior: HitTestBehavior.opaque,
-      onPointerDown: (event) => _moveTo(event.pointer, event.position),
+      onPointerDown: (event) =>
+          _moveTo(event.pointer, event.position, dragged: false),
       onPointerMove: _onPointerMove,
       onPointerUp: (event) => _pointers.remove(event.pointer),
       onPointerCancel: (event) => _pointers.remove(event.pointer),

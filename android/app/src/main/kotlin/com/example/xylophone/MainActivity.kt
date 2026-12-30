@@ -11,8 +11,9 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "xylophone/haptics")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
+                    "isAvailable" -> result.success(noteVibrator.isAvailable)
                     "vibrate" -> {
-                        noteVibrator.vibrate()
+                        noteVibrator.vibrate(faint = call.arguments == "faint")
                         result.success(null)
                     }
                     else -> result.notImplemented()

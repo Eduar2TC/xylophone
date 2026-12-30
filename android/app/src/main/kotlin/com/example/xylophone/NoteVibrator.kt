@@ -24,12 +24,22 @@ class NoteVibrator(context: Context) {
     private val gameAudio =
         AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).build()
 
+    /** Falso en dispositivos sin motor, como muchas tablets. */
+    val isAvailable: Boolean
+        get() = vibrator.hasVibrator()
+
+    /** Toque suave, o casi imperceptible si [faint] (al deslizar el dedo). */
     @Suppress("DEPRECATION")
-    fun vibrate() {
+    fun vibrate(faint: Boolean) {
+        // Sin control de intensidad, el pulso leve sería tan fuerte como el normal.
+        if (faint && !canControlAmplitude()) return
+
+        val duration = if (faint) FAINT_MS else SOFT_MS
+        val amplitude = if (faint) FAINT_AMPLITUDE else SOFT_AMPLITUDE
         when {
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ->
                 vibrator.vibrate(
-                    VibrationEffect.createOneShot(PULSE_MS, AMPLITUDE),
+                    VibrationEffect.createOneShot(duration, amplitude),
                     VibrationAttributes.createForUsage(VibrationAttributes.USAGE_MEDIA),
                 )
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.O ->
@@ -38,19 +48,25 @@ class NoteVibrator(context: Context) {
                 // lo evita; la siguiente nota reemplaza lo que quede.
                 vibrator.vibrate(
                     VibrationEffect.createWaveform(
-                        longArrayOf(PULSE_MS, SILENCE_MS),
-                        intArrayOf(AMPLITUDE, 0),
+                        longArrayOf(duration, SILENCE_MS),
+                        intArrayOf(amplitude, 0),
                         -1,
                     ),
                     gameAudio,
                 )
-            else -> vibrator.vibrate(PULSE_MS, gameAudio)
+            else -> vibrator.vibrate(duration, gameAudio)
         }
     }
 
+    private fun canControlAmplitude(): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && vibrator.hasAmplitudeControl()
+
     private companion object {
-        const val PULSE_MS = 30L
+        // Intensidad de 1 a 255.
+        const val SOFT_MS = 15L
+        const val SOFT_AMPLITUDE = 60
+        const val FAINT_MS = 10L
+        const val FAINT_AMPLITUDE = 30
         const val SILENCE_MS = 5000L
-        const val AMPLITUDE = 180
     }
 }

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_shake_animated/flutter_shake_animated.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -20,8 +19,23 @@ import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/note_button
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/widget_effects/animated_note_label.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/widget_effects/sparks.dart';
 
-Future<void> pumpApp(WidgetTester tester) async {
-  SharedPreferences.setMockInitialValues({});
+/// Vibraciones pedidas al dispositivo desde el último [pumpApp].
+final vibrations = <Object?>[];
+
+Future<void> pumpApp(
+  WidgetTester tester, {
+  Map<String, Object> prefs = const {},
+  bool hasVibrator = true,
+}) async {
+  vibrations.clear();
+  final messenger = tester.binding.defaultBinaryMessenger;
+  messenger.setMockMethodCallHandler(Haptics.channel, (call) async {
+    if (call.method == 'isAvailable') return hasVibrator;
+    vibrations.add(call.arguments);
+    return null;
+  });
+  addTearDown(() => messenger.setMockMethodCallHandler(Haptics.channel, null));
+  SharedPreferences.setMockInitialValues(prefs);
   await PrefsHelper.init();
   await tester.pumpWidget(
     MultiProvider(
@@ -140,22 +154,10 @@ void main() {
 
   testWidgets('los ajustes de sonido y vibración funcionan y se guardan',
       (tester) async {
-    final haptics = <MethodCall>[];
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      Haptics.channel,
-      (call) async {
-        haptics.add(call);
-        return null;
-      },
-    );
-    addTearDown(
-      () => tester.binding.defaultBinaryMessenger
-          .setMockMethodCallHandler(Haptics.channel, null),
-    );
-    await pumpApp(tester);
+    await pumpApp(tester, prefs: {'haptic_enabled': true});
     await tester.tap(notes.first);
     await tester.pumpAndSettle();
-    expect(haptics, hasLength(1));
+    expect(vibrations, ['soft']);
 
     await tester.tap(find.byIcon(Icons.settings));
     await tester.pumpAndSettle();
@@ -177,7 +179,31 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(notes.first);
     await tester.pumpAndSettle();
-    expect(haptics, hasLength(1));
+    expect(vibrations, ['soft']);
+  });
+
+  testWidgets('la vibración viene apagada y es más leve al deslizar',
+      (tester) async {
+    await pumpApp(tester);
+    await tester.tap(notes.first);
+    await tester.pumpAndSettle();
+    expect(vibrations, isEmpty);
+
+    await read<FeedbackSettingsProvider>(tester).setHapticEnabled(true);
+    final gesture = await tester.startGesture(tester.getCenter(notes.at(0)));
+    await gesture.moveTo(tester.getCenter(notes.at(2)));
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(vibrations, ['soft', 'faint', 'faint']);
+  });
+
+  testWidgets('oculta el ajuste si el dispositivo no puede vibrar',
+      (tester) async {
+    await pumpApp(tester, hasVibrator: false);
+    await tester.tap(find.byIcon(Icons.settings));
+    await tester.pumpAndSettle();
+    expect(find.text('Sound on touch'), findsOneWidget);
+    expect(find.text('Vibrate on touch'), findsNothing);
   });
 
   testWidgets('la interfaz se muestra en español', (tester) async {
@@ -397,19 +423,7 @@ void main() {
 
     testWidgets('toca la melodía completa con su ritmo y sin vibrar',
         (tester) async {
-      final haptics = <MethodCall>[];
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        Haptics.channel,
-        (call) async {
-          haptics.add(call);
-          return null;
-        },
-      );
-      addTearDown(
-        () => tester.binding.defaultBinaryMessenger
-            .setMockMethodCallHandler(Haptics.channel, null),
-      );
-      await pumpApp(tester);
+      await pumpApp(tester, prefs: {'haptic_enabled': true});
       final melodies = read<MelodyProvider>(tester);
       final played = <int>[];
       final subscription =
@@ -427,7 +441,7 @@ void main() {
         await tester.pump(Melody.twinkle.beat);
       }
       expect(played, Melody.twinkle.notes.map((note) => note.sound));
-      expect(haptics, isEmpty);
+      expect(vibrations, isEmpty);
       await tester.pumpAndSettle();
     });
 

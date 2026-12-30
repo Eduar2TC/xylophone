@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:xylophone/core/helpers/haptics.dart';
 import 'package:xylophone/core/helpers/note_player.dart';
 import 'package:xylophone/core/l10n/arb_output/generated/app_localizations.dart';
 import 'package:xylophone/core/models/note_data.dart';
@@ -268,9 +269,14 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> with TickerProv
                     // ── Área de notas ────────────────────────────────────────
                     Flexible(
                       child: NoteBoard(
-                        onNote: (sound, position) => context
-                            .read<NotePlayer>()
-                            .play(sound, position: position),
+                        onNote: (sound, position, {required dragged}) =>
+                            context.read<NotePlayer>().play(
+                                  sound,
+                                  position: position,
+                                  vibration: dragged
+                                      ? NoteVibration.faint
+                                      : NoteVibration.soft,
+                                ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: _entries.isNotEmpty
