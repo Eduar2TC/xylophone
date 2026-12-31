@@ -8,6 +8,7 @@ import 'package:xylophone/core/constants/notes_constants.dart';
 import 'package:xylophone/core/helpers/note_player.dart';
 import 'package:xylophone/core/helpers/sound.dart';
 import 'package:xylophone/providers/animation_settings_provider.dart';
+import 'package:xylophone/providers/falling_notes_provider.dart';
 import 'package:xylophone/providers/feedback_settings_provider.dart';
 import 'package:xylophone/providers/lesson_provider.dart';
 import 'package:xylophone/providers/locale_provider.dart';
@@ -37,6 +38,12 @@ void main() {
         ChangeNotifierProvider(create: (context) => MelodyProvider(context.read<NotePlayer>())),
         ChangeNotifierProvider(
           create: (context) => LessonProvider(
+            context.read<NotePlayer>(),
+            context.read<NotesProvider>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => FallingNotesProvider(
             context.read<NotePlayer>(),
             context.read<NotesProvider>(),
           ),

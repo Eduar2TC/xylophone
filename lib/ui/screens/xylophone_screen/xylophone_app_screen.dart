@@ -6,6 +6,7 @@ import 'package:xylophone/core/constants/notes_constants.dart';
 import 'package:xylophone/core/helpers/note_player.dart';
 import 'package:xylophone/core/l10n/arb_output/generated/app_localizations.dart';
 import 'package:xylophone/core/models/note_data.dart';
+import 'package:xylophone/providers/falling_notes_provider.dart';
 import 'package:xylophone/providers/lesson_provider.dart';
 import 'package:xylophone/providers/melody_provider.dart';
 import 'package:xylophone/providers/notes_provider.dart';
@@ -16,7 +17,7 @@ import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/melody_butt
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/note_board.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/note_button_wrapper.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/note_entry.dart';
-import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/star_rating.dart';
+import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/result_dialog.dart';
 
 class XylophoneAppScreen extends StatefulWidget {
   const XylophoneAppScreen({super.key});
@@ -34,6 +35,7 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> with TickerProv
 
   late NotesProvider _notesProvider;
   late LessonProvider _lesson;
+  late FallingNotesProvider _game;
 
   // Detiene la melodía si la app pasa a segundo plano
   late final AppLifecycleListener _lifecycleListener;
@@ -50,7 +52,7 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> with TickerProv
   void initState() {
     super.initState();
     _lifecycleListener = AppLifecycleListener(
-      onHide: () => context.read<MelodyProvider>().stop(),
+      onHide: _stopPlayback,
     );
     _masterCtrl = AnimationController(
       vsync: this,
@@ -72,6 +74,7 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> with TickerProv
     _lifecycleListener.dispose();
     _notesProvider.removeListener(_onNotesChanged);
     _lesson.removeListener(_onLessonChanged);
+    _game.removeListener(_onGameChanged);
     _masterCtrl.dispose();
     for (final e in _entries) {
       e.dispose();
@@ -101,6 +104,7 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> with TickerProv
 
     _notesProvider.addListener(_onNotesChanged);
     _lesson = context.read<LessonProvider>()..addListener(_onLessonChanged);
+    _game = context.read<FallingNotesProvider>()..addListener(_onGameChanged);
   }
 
   // ─── Sincronización con el provider ─────────────────────────────────────────
@@ -165,51 +169,42 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> with TickerProv
     entry.exitCtrl!.reverse();
   }
 
-  /// Al completar una melodía, felicita y ofrece repetirla.
+  /// Al completar una melodía, muestra el resultado y ofrece repetirla.
   Future<void> _onLessonChanged() async {
     if (!_lesson.isCompleted) return;
     final melody = _lesson.melody!;
-    final stars = _lesson.stars;
-    final mistakes = _lesson.mistakes;
-    final repeat = await showDialog<bool>(
-      context: context,
-      // Evita cerrarlo sin querer si se sigue tocando.
-      barrierDismissible: false,
-      builder: (context) {
-        final locale = AppLocalizations.of(context)!;
-        return AlertDialog(
-          title: Text(locale.lesson_done_title),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              StarRating(stars: stars, size: 48),
-              const SizedBox(height: 12),
-              Text(
-                locale.lesson_done_message(melodyName(locale, melody)),
-                textAlign: TextAlign.center,
-              ),
-              Text(locale.lesson_mistakes(mistakes)),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: Text(locale.close),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(locale.repeat),
-            ),
-          ],
-        );
-      },
+    final repeat = await showResultDialog(
+      context,
+      melody: melody,
+      stars: _lesson.stars,
+      mistakes: _lesson.mistakes,
     );
     if (!mounted) return;
-    repeat ?? false ? _lesson.start(melody) : _lesson.stop();
+    repeat ? _lesson.start(melody) : _lesson.stop();
+  }
+
+  Future<void> _onGameChanged() async {
+    if (!_game.isCompleted) return;
+    final melody = _game.melody!;
+    final repeat = await showResultDialog(
+      context,
+      melody: melody,
+      stars: _game.stars,
+      mistakes: _game.mistakes,
+    );
+    if (!mounted) return;
+    repeat ? _game.start(melody) : _game.stop();
+  }
+
+  /// Detiene lo que avanza solo; "Seguir la luz" espera al usuario.
+  void _stopPlayback() {
+    context.read<MelodyProvider>().stop();
+    // Una partida terminada espera a que se cierre su resultado.
+    if (!_game.isCompleted) _game.stop();
   }
 
   void _openSettings() {
-    context.read<MelodyProvider>().stop();
+    _stopPlayback();
     Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
     );
@@ -222,7 +217,8 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> with TickerProv
     final notesProvider = Provider.of<NotesProvider>(context);
     // Durante la práctica hacen falta todas las notas.
     final canEditNotes =
-        !context.select<LessonProvider, bool>((l) => l.isActive);
+        !context.select<LessonProvider, bool>((l) => l.isActive) &&
+            !context.select<FallingNotesProvider, bool>((g) => g.isActive);
     final width = MediaQuery.of(context).size.width;
     const double basePadding = 55.0;
     // Con 14 notas las barras son más bajas y necesitan el espacio.

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:xylophone/core/constants/melodies.dart';
 import 'package:xylophone/core/l10n/arb_output/generated/app_localizations.dart';
+import 'package:xylophone/providers/falling_notes_provider.dart';
 import 'package:xylophone/providers/lesson_provider.dart';
 import 'package:xylophone/providers/melody_provider.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/star_rating.dart';
@@ -23,12 +24,18 @@ class MelodyButton extends StatelessWidget {
     final theme = Theme.of(context);
     final melodies = context.watch<MelodyProvider>();
     final lesson = context.watch<LessonProvider>();
+    final game = context.watch<FallingNotesProvider>();
 
-    if (melodies.isPlaying || lesson.isActive) {
+    if (melodies.isPlaying || lesson.isActive || game.isActive) {
       return IconButton(
-        tooltip: lesson.isActive ? locale.stop_lesson : locale.stop_melody,
+        tooltip: melodies.isPlaying ? locale.stop_melody : locale.stop_lesson,
         icon: const Icon(Icons.stop_circle_outlined, size: _iconSize),
-        onPressed: lesson.isActive ? lesson.stop : melodies.stop,
+        // Solo uno está activo; detener los demás no hace nada.
+        onPressed: () {
+          melodies.stop();
+          lesson.stop();
+          game.stop();
+        },
       );
     }
 
@@ -80,6 +87,15 @@ class MelodyButton extends StatelessWidget {
             mode: locale.follow_the_light,
             stars: lesson.bestStars(melody),
             onSelected: () => lesson.start(melody),
+          ),
+        const PopupMenuDivider(),
+        for (final melody in Melody.values)
+          item(
+            melody,
+            icon: Icons.south,
+            mode: locale.falling_notes,
+            stars: game.bestStars(melody),
+            onSelected: () => game.start(melody),
           ),
       ],
     );

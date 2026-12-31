@@ -341,6 +341,18 @@ abstract class AppLocalizations {
   /// **'Follow the light'**
   String get follow_the_light;
 
+  /// No description provided for @falling_notes.
+  ///
+  /// In en, this message translates to:
+  /// **'Falling notes'**
+  String get falling_notes;
+
+  /// No description provided for @lesson_retry_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again!'**
+  String get lesson_retry_title;
+
   /// No description provided for @stop_lesson.
   ///
   /// In en, this message translates to:

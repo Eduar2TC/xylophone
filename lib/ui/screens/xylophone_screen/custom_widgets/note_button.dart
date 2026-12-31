@@ -7,6 +7,7 @@ import 'package:xylophone/core/helpers/note_player.dart';
 import 'package:xylophone/providers/animation_settings_provider.dart';
 import 'package:xylophone/providers/lesson_provider.dart';
 import 'package:xylophone/providers/note_naming_provider.dart';
+import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/falling_notes_lane.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/lesson_highlight.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/note_board.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/widget_effects/animated_note_label.dart';
@@ -30,6 +31,8 @@ class NoteButton extends StatefulWidget {
 
 class _NoteButtonState extends State<NoteButton> {
   static const double _lowBarHeight = 32;
+  static const double _horizontalPadding = 12;
+  static const double _circleSize = 25;
 
   AnimationController? _shakeController;
 
@@ -116,47 +119,52 @@ class _NoteButtonState extends State<NoteButton> {
           builder: (context, constraints) {
             // En barras muy bajas el nombre girado no se podría leer.
             final isLow = constraints.maxHeight < _lowBarHeight;
-            return TextButton(
-              style: TextButton.styleFrom(
-                padding: isLow
-                    ? const EdgeInsets.symmetric(horizontal: 12, vertical: 2)
-                    : null,
-                elevation: 10,
-                backgroundColor: widget.color,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(50),
+            return FallingNotesLane(
+              sound: widget.sound,
+              targetInset: _horizontalPadding + _circleSize / 2,
+              child: TextButton(
+                style: TextButton.styleFrom(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: _horizontalPadding,
+                    vertical: isLow ? 2 : 8,
+                  ),
+                  elevation: 10,
+                  backgroundColor: widget.color,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(50),
+                  ),
                 ),
-              ),
-              onPressed: null, // Los toques los gestiona NoteBoard
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Flexible(
-                    // Reduce el nombre si la nota es muy baja o muy estrecha.
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: RotatedBox(
-                        quarterTurns: isLow ? 0 : 3,
-                        child: Text(
-                          label,
-                          style: TextStyle(
-                            fontSize: 30,
-                            color: Theme.of(context).textTheme.bodyLarge?.color,
-                            fontWeight: FontWeight.bold,
+                onPressed: null, // Los toques los gestiona NoteBoard
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Flexible(
+                      // Reduce el nombre si la nota es muy baja o muy estrecha.
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: RotatedBox(
+                          quarterTurns: isLow ? 0 : 3,
+                          child: Text(
+                            label,
+                            style: TextStyle(
+                              fontSize: 30,
+                              color: Theme.of(context).textTheme.bodyLarge?.color,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                  Container(
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Theme.of(context).colorScheme.secondary,
+                    Container(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Theme.of(context).colorScheme.secondary,
+                      ),
+                      width: _circleSize,
+                      height: _circleSize,
                     ),
-                    width: 25,
-                    height: 25,
-                  ),
-                ],
+                  ],
+                ),
               ),
             );
           },

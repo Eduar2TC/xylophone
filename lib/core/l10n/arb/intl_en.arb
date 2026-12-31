@@ -47,6 +47,8 @@
   "melody_cucaracha": "La Cucaracha",
   "listen": "Listen",
   "follow_the_light": "Follow the light",
+  "falling_notes": "Falling notes",
+  "lesson_retry_title": "Try again!",
   "stop_lesson": "Stop practicing",
   "lesson_done_title": "Well done!",
   "lesson_done_message": "You played {melody}.",

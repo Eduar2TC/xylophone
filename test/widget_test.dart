@@ -10,6 +10,7 @@ import 'package:xylophone/core/helpers/haptics.dart';
 import 'package:xylophone/core/helpers/note_player.dart';
 import 'package:xylophone/core/helpers/prefs_helper.dart';
 import 'package:xylophone/providers/animation_settings_provider.dart';
+import 'package:xylophone/providers/falling_notes_provider.dart';
 import 'package:xylophone/providers/feedback_settings_provider.dart';
 import 'package:xylophone/providers/lesson_provider.dart';
 import 'package:xylophone/providers/locale_provider.dart';
@@ -56,6 +57,12 @@ Future<void> pumpApp(
         ChangeNotifierProvider(create: (context) => MelodyProvider(context.read<NotePlayer>())),
         ChangeNotifierProvider(
           create: (context) => LessonProvider(
+            context.read<NotePlayer>(),
+            context.read<NotesProvider>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => FallingNotesProvider(
             context.read<NotePlayer>(),
             context.read<NotesProvider>(),
           ),
@@ -602,7 +609,10 @@ void main() {
     Future<void> startLesson(WidgetTester tester, String name) async {
       await tester.tap(find.byIcon(Icons.queue_music));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(name).last);
+      await tester.tap(find.descendant(
+        of: find.widgetWithIcon(ListTile, Icons.lightbulb_outline),
+        matching: find.text(name),
+      ));
       await tester.pumpAndSettle();
     }
 
@@ -893,5 +903,147 @@ void main() {
         await tester.pumpAndSettle();
       });
     }
+  });
+
+  group('notas que caen', () {
+    Finder noteFor(int sound) => find.byWidgetPredicate(
+          (widget) => widget is NoteButton && widget.sound == sound,
+        );
+
+    /// Avanza la partida en pasos cortos hasta [target].
+    Future<void> advanceTo(WidgetTester tester, Duration target) async {
+      final game = read<FallingNotesProvider>(tester);
+      while (!game.isCompleted && game.elapsed.value < target) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+    }
+
+    Future<FallingNotesProvider> startGame(WidgetTester tester) async {
+      await tester.tap(find.byIcon(Icons.queue_music));
+      await tester.pumpAndSettle();
+      final item = find.descendant(
+        of: find.widgetWithIcon(ListTile, Icons.south),
+        matching: find.text('La Cucaracha'),
+      );
+      await tester.ensureVisible(item);
+      await tester.pump();
+      await tester.tap(item);
+      await tester.pump();
+      return read<FallingNotesProvider>(tester);
+    }
+
+    /// Toca cada nota a su tiempo, más [offset], salvo las primeras [skip].
+    Future<void> playAll(
+      WidgetTester tester, {
+      int skip = 0,
+      Duration offset = Duration.zero,
+    }) async {
+      final game = read<FallingNotesProvider>(tester);
+      final schedule = [
+        for (final range in NoteRange.fourteen.notes) ...game.notesFor(range.sound),
+      ]..sort((a, b) => a.due.compareTo(b.due));
+      for (final note in schedule.skip(skip)) {
+        await advanceTo(tester, note.due + offset);
+        await tester.tap(noteFor(note.sound));
+      }
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('tocar a tiempo da 3 estrellas y se guardan', (tester) async {
+      await pumpApp(tester);
+      final game = await startGame(tester);
+      await playAll(tester);
+      expect(game.mistakes, 0);
+      expect(game.stars, 3);
+      expect(find.text('Well done!'), findsOneWidget);
+      final prefs = await PrefsHelper.prefs;
+      expect(prefs.getInt('best_stars_falling_cucaracha'), 3);
+      // No se mezcla con el resultado de "Seguir la luz".
+      expect(prefs.getInt('best_stars_cucaracha'), isNull);
+
+      await tester.tap(find.text('Play again'));
+      await tester.pump();
+      expect(game.isActive, isTrue);
+      expect(game.isCompleted, isFalse);
+      game.stop();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('acepta toques algo adelantados o retrasados', (tester) async {
+      await pumpApp(tester);
+      for (final offset in const [-120, 120]) {
+        final game = await startGame(tester);
+        await playAll(tester, offset: Duration(milliseconds: offset));
+        expect(game.mistakes, 0, reason: '$offset ms');
+        await tester.tap(find.text('Close'));
+        await tester.pumpAndSettle();
+      }
+    });
+
+    testWidgets('cuenta las notas perdidas y los toques de más',
+        (tester) async {
+      await pumpApp(tester);
+      final game = await startGame(tester);
+      await playAll(tester, skip: 6);
+      expect(game.mistakes, 6);
+      expect(game.stars, 2);
+      await tester.tap(find.text('Play again'));
+      await tester.pump();
+
+      // Aporrear una nota no sirve para ganar.
+      for (int i = 0; i < Melody.cucaracha.notes.length; i++) {
+        await tester.tap(noteFor(7));
+      }
+      await playAll(tester);
+      expect(game.mistakes, Melody.cucaracha.notes.length);
+      expect(game.stars, 0);
+    });
+
+    testWidgets('sin tocar nada no da estrellas ni felicita', (tester) async {
+      await pumpApp(tester);
+      final game = await startGame(tester);
+      await tester.pumpAndSettle();
+      expect(game.isCompleted, isTrue);
+      expect(find.text('Try again!'), findsOneWidget);
+      expect(game.bestStars(Melody.cucaracha), isNull);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+      expect(game.isActive, isFalse);
+      expect(find.byIcon(Icons.queue_music), findsOneWidget);
+    });
+
+    testWidgets('se detiene al salir y devuelve las notas que había',
+        (tester) async {
+      await pumpApp(tester);
+      await tester.tap(remove);
+      await tester.pumpAndSettle();
+
+      final game = await startGame(tester);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(notes, findsNWidgets(8));
+      await tester.tap(find.byIcon(Icons.settings));
+      await tester.pumpAndSettle();
+      expect(game.isActive, isFalse);
+      await tester.tap(find.byIcon(Icons.arrow_back));
+      await tester.pumpAndSettle();
+      expect(notes, findsNWidgets(7));
+
+      await startGame(tester);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      expect(game.isActive, isFalse);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('funciona con 14 notas en horizontal', (tester) async {
+      setScreenSize(tester, const Size(640, 360));
+      await pumpApp(tester, prefs: {'note_range': 'fourteen'});
+      final game = await startGame(tester);
+      await playAll(tester);
+      expect(game.stars, 3);
+      expect(tester.takeException(), isNull);
+    });
   });
 }

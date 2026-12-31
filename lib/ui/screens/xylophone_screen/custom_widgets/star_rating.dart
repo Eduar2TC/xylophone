@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:xylophone/core/helpers/star_records.dart';
 import 'package:xylophone/core/l10n/arb_output/generated/app_localizations.dart';
-import 'package:xylophone/providers/lesson_provider.dart';
 
 /// Estrellas conseguidas en una práctica.
 class StarRating extends StatelessWidget {
@@ -17,7 +17,7 @@ class StarRating extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          for (int i = 0; i < LessonProvider.maxStars; i++)
+          for (int i = 0; i < maxStars; i++)
             Icon(
               i < stars ? Icons.star : Icons.star_border,
               size: size,

@@ -135,6 +135,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get follow_the_light => 'Follow the light';
 
   @override
+  String get falling_notes => 'Falling notes';
+
+  @override
+  String get lesson_retry_title => 'Try again!';
+
+  @override
   String get stop_lesson => 'Stop practicing';
 
   @override

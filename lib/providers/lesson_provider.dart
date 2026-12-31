@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:xylophone/core/constants/melodies.dart';
 import 'package:xylophone/core/helpers/note_player.dart';
-import 'package:xylophone/core/helpers/prefs_helper.dart';
+import 'package:xylophone/core/helpers/star_records.dart';
 import 'package:xylophone/providers/notes_provider.dart';
 
 /// Modo "Seguir la luz": ilumina la siguiente nota de una melodía y espera a
@@ -11,20 +11,16 @@ import 'package:xylophone/providers/notes_provider.dart';
 class LessonProvider extends ChangeNotifier {
   LessonProvider(NotePlayer notePlayer, this._notes) {
     _subscription = notePlayer.played.listen(_onPlayed);
-    _loadBestStars();
+    _records.load().then((_) => notifyListeners());
   }
 
-  static const int maxStars = 3;
-
-  static String _bestStarsKey(Melody melody) => 'best_stars_${melody.name}';
-
   final NotesProvider _notes;
+  final StarRecords _records = StarRecords('best_stars_');
   late final StreamSubscription<NotePlayed> _subscription;
 
   Melody? _melody;
   int _step = 0;
   int _mistakes = 0;
-  final Map<Melody, int> _bestStars = {};
 
   /// Melodía que se está practicando, o null.
   Melody? get melody => _melody;
@@ -53,22 +49,7 @@ class LessonProvider extends ChangeNotifier {
   }
 
   /// Mejor resultado guardado de [melody], o null si nunca se completó.
-  int? bestStars(Melody melody) => _bestStars[melody];
-
-  Future<void> _loadBestStars() async {
-    final prefs = await PrefsHelper.prefs;
-    for (final melody in Melody.values) {
-      final saved = prefs.getInt(_bestStarsKey(melody));
-      if (saved != null) _bestStars[melody] = saved;
-    }
-    notifyListeners();
-  }
-
-  Future<void> _saveBestStars(Melody melody, int stars) async {
-    if (stars <= (_bestStars[melody] ?? 0)) return;
-    _bestStars[melody] = stars;
-    await (await PrefsHelper.prefs).setInt(_bestStarsKey(melody), stars);
-  }
+  int? bestStars(Melody melody) => _records[melody];
 
   void start(Melody melody) {
     _melody = melody;
@@ -95,7 +76,7 @@ class LessonProvider extends ChangeNotifier {
       return;
     }
     _step++;
-    if (isCompleted) _saveBestStars(_melody!, stars);
+    if (isCompleted) _records.save(_melody!, stars);
     notifyListeners();
   }
 
