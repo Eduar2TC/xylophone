@@ -144,7 +144,7 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> {
                                     Text(
                                       locale.app_name.toUpperCase(),
                                       style: const TextStyle(
-                                        fontFamily: 'MetronicProBold',
+                                        fontFamily: 'Saira',
                                         fontSize: 25,
                                         fontWeight: FontWeight.bold,
                                       ),

@@ -28,7 +28,7 @@ class EffectSprites {
 
   static const TextStyle _labelStyle = TextStyle(
     fontSize: 32,
-    fontFamily: 'MetronicProBold',
+    fontFamily: 'Saira',
     fontWeight: FontWeight.bold,
     color: Colors.white,
     shadows: [Shadow(blurRadius: 8, color: Colors.black)],

@@ -40,7 +40,7 @@ class SettingsScreen extends StatelessWidget {
         title: Text(
           locale.settings,
           style: theme.textTheme.titleLarge?.copyWith(
-            fontFamily: 'MetronicProBold',
+            fontFamily: 'Saira',
             fontWeight: FontWeight.bold,
           ),
         ),

@@ -40,12 +40,13 @@ flutter:
   assets:
     - assets/audio/
     - assets/branding/splash.png
+    - assets/fonts/Saira-OFL.txt
 
   fonts:
-    - family: MetronicProBold
+    - family: Saira
       fonts:
-        - asset: assets/fonts/MetronicProBold.ttf
-          style: normal
+        - asset: assets/fonts/Saira-Bold.ttf
+          weight: 700
   #   - family: Trajan Pro
   #     fonts:
   #       - asset: fonts/TrajanPro.ttf

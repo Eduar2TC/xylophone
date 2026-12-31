@@ -115,4 +115,7 @@ Feel free to submit issues and enhancement requests!
 
 ## License
 
-This project is open source and available under the MIT License.
+The source code is available under the [MIT License](LICENSE). It does not cover:
+
+- **Saira font** (`assets/fonts`): [SIL Open Font License 1.1](assets/fonts/Saira-OFL.txt).
+- **Note sounds** (`assets/audio`): not licensed for reuse in other projects.

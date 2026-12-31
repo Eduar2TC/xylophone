@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -19,6 +20,11 @@ import 'package:xylophone/providers/theme_provider.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  // Aparece junto a las licencias de los paquetes, en "Acerca de".
+  LicenseRegistry.addLicense(() async* {
+    final license = await rootBundle.loadString('assets/fonts/Saira-OFL.txt');
+    yield LicenseEntryWithLineBreaks(['Saira'], license);
+  });
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   // Sin await: la interfaz no espera a que carguen los sonidos.
   // De grave a aguda: las primeras están en todos los rangos.

@@ -168,7 +168,7 @@ class ResultImage {
     const gap = 24.0;
     final name = _textPainter(
       appName.toUpperCase(),
-      const TextStyle(fontSize: 56, fontFamily: 'MetronicProBold'),
+      const TextStyle(fontSize: 56, fontFamily: 'Saira'),
     );
     final left = (size.width - logoSize - gap - name.width) / 2;
     const centerY = 1230.0;
@@ -192,7 +192,7 @@ class ResultImage {
     required double y,
     required double fontSize,
     Color color = Colors.white,
-    String fontFamily = 'MetronicProBold',
+    String fontFamily = 'Saira',
   }) {
     TextPainter build(double fontSize) => _textPainter(
           text,
