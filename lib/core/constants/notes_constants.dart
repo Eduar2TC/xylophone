@@ -19,6 +19,24 @@ const List<NoteData> noteList = [
   NoteData(name: 'C', sound: 1, color: Color(0xff8cbe5e)),
 ];
 
+/// Lo que tarda cada sonido en bajar al 5 % de su volumen, empezando por el Do
+/// grave. Medido en los archivos de `assets/audio`.
+const List<Duration> noteFadeOut = [
+  Duration(milliseconds: 1380),
+  Duration(milliseconds: 1360),
+  Duration(milliseconds: 1140),
+  Duration(milliseconds: 1980),
+  Duration(milliseconds: 800),
+  Duration(milliseconds: 640),
+  Duration(milliseconds: 600),
+  Duration(milliseconds: 1020),
+  Duration(milliseconds: 1000),
+  Duration(milliseconds: 920),
+  Duration(milliseconds: 1440),
+  Duration(milliseconds: 580),
+  Duration(milliseconds: 440),
+];
+
 /// Cuántas notas tiene el xilófono, empezando por el Do grave.
 enum NoteRange {
   five(5),

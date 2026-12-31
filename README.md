@@ -4,7 +4,7 @@ A cross-platform Flutter application that simulates a xylophone instrument with 
 
 ## Features
 
-- **Animated Notes:** Each note animates visually when tapped, including shake and scale effects.
+- **Animated Notes:** Each note animates visually when tapped, including a realistic bar vibration.
 - **Sound Playback:** High-quality sound for each xylophone note, with support for rapid and overlapping playback.
 - **Provider Architecture:** State management is handled using the Provider package for scalability and clean code.
 - **Dynamic Note Management:** Users can add or remove notes dynamically, with smooth entry/exit animations.
@@ -79,7 +79,6 @@ lib/
 - **AudioPlayers** - Sound playback
 - **SharedPreferences** - Local persistence
 - **flutter_colorpicker** - Color selection UI
-- **flutter_shake_animated** - Shake animations
 - **Flutter Localization** - i18n support
 
 ## Installation & Setup

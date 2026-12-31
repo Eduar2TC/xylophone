@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:xylophone/providers/falling_notes_provider.dart';
+import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/widget_effects/bar_vibration.dart';
 
 /// Dibuja sobre una barra las notas que caen hacia su círculo y avisa de si se
 /// acertaron.
@@ -12,6 +13,7 @@ class FallingNotesLane extends StatelessWidget {
     super.key,
     required this.sound,
     required this.targetInset,
+    required this.vibration,
     required this.child,
   });
 
@@ -19,6 +21,9 @@ class FallingNotesLane extends StatelessWidget {
 
   /// Distancia del centro del círculo al final de la barra.
   final double targetInset;
+
+  /// Lo dibujado se mueve con la barra.
+  final BarVibration vibration;
   final Widget child;
 
   @override
@@ -38,6 +43,7 @@ class FallingNotesLane extends StatelessWidget {
                     game: context.read<FallingNotesProvider>(),
                     sound: sound,
                     targetInset: targetInset,
+                    vibration: vibration,
                     ringColor: Theme.of(context).iconTheme.color ?? Colors.white,
                   ),
                 ),
@@ -54,9 +60,10 @@ class _LanePainter extends CustomPainter {
     required this.game,
     required this.sound,
     required this.targetInset,
+    required this.vibration,
     required this.ringColor,
   })  : elapsed = game.elapsed,
-        super(repaint: game.elapsed);
+        super(repaint: Listenable.merge([game.elapsed, vibration]));
 
   static const double _maxRadius = 13;
   static const Color _hitColor = Color(0xff2e7d32);
@@ -66,6 +73,7 @@ class _LanePainter extends CustomPainter {
   final ValueListenable<Duration> elapsed;
   final int sound;
   final double targetInset;
+  final BarVibration vibration;
   final Color ringColor;
 
   @override
@@ -74,6 +82,7 @@ class _LanePainter extends CustomPainter {
     if (radius <= 0) return;
     final y = size.height / 2;
     final targetX = size.width - targetInset;
+    final target = Offset(targetX, y + vibration.offsetAt(targetX, size));
     final feedback = game.feedbackFor(sound);
     // De 1, recién mostrado, a 0.
     final strength = feedback == null
@@ -83,11 +92,8 @@ class _LanePainter extends CustomPainter {
                 FallingNotesProvider.feedbackDuration.inMicroseconds;
 
     if (feedback != null) {
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Offset.zero & size,
-          Radius.circular(math.min(50, size.height / 2)),
-        ),
+      canvas.drawPath(
+        vibration.outline(size),
         Paint()
           ..color = feedback.isHit
               ? Colors.white.withValues(alpha: 0.6 * strength)
@@ -96,7 +102,7 @@ class _LanePainter extends CustomPainter {
     }
 
     canvas.drawCircle(
-      Offset(targetX, y),
+      target,
       radius + 1,
       Paint()
         ..style = PaintingStyle.stroke
@@ -116,10 +122,8 @@ class _LanePainter extends CustomPainter {
           -remaining / FallingNotesProvider.tolerance.inMicroseconds;
       final opacity =
           (late > 0 ? 1 - late : progress / 0.1).clamp(0.0, 1.0).toDouble();
-      final center = Offset(
-        radius + (targetX - radius) * math.min(progress, 1),
-        y,
-      );
+      final x = radius + (targetX - radius) * math.min(progress, 1);
+      final center = Offset(x, y + vibration.offsetAt(x, size));
       canvas.drawCircle(
         center,
         radius,
@@ -138,7 +142,7 @@ class _LanePainter extends CustomPainter {
     if (feedback != null) {
       _paintBadge(
         canvas,
-        Offset(targetX, y),
+        target,
         radius + 2,
         isHit: feedback.isHit,
         // Se ve entero la primera mitad y luego se desvanece.
@@ -184,5 +188,6 @@ class _LanePainter extends CustomPainter {
       oldDelegate.game != game ||
       oldDelegate.sound != sound ||
       oldDelegate.targetInset != targetInset ||
+      oldDelegate.vibration != vibration ||
       oldDelegate.ringColor != ringColor;
 }

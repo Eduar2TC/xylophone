@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_shake_animated/flutter_shake_animated.dart';
 import 'package:provider/provider.dart';
 import 'package:xylophone/core/helpers/note_player.dart';
 import 'package:xylophone/providers/animation_settings_provider.dart';
@@ -10,6 +9,7 @@ import 'package:xylophone/providers/note_naming_provider.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/falling_notes_lane.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/lesson_highlight.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/note_board.dart';
+import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/widget_effects/bar_vibration.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/widget_effects/touch_effects.dart';
 
 class NoteButton extends StatefulWidget {
@@ -28,19 +28,23 @@ class NoteButton extends StatefulWidget {
   State<NoteButton> createState() => _NoteButtonState();
 }
 
-class _NoteButtonState extends State<NoteButton> {
+class _NoteButtonState extends State<NoteButton>
+    with SingleTickerProviderStateMixin {
   static const double _lowBarHeight = 32;
   static const double _horizontalPadding = 12;
   static const double _circleSize = 25;
 
-  AnimationController? _shakeController;
+  /// Distancia del centro del círculo al final de la barra.
+  static const double _circleInset = _horizontalPadding + _circleSize / 2;
 
+  late final BarVibration _vibration;
   late final NotePlayer _notePlayer;
   late final StreamSubscription<NotePlayed> _playedSubscription;
 
   @override
   void initState() {
     super.initState();
+    _vibration = BarVibration(sound: widget.sound, vsync: this);
     _notePlayer = context.read<NotePlayer>();
     _playedSubscription = _notePlayer.played
         .where((event) => event.sound == widget.sound)
@@ -50,7 +54,7 @@ class _NoteButtonState extends State<NoteButton> {
   @override
   void dispose() {
     _playedSubscription.cancel();
-    _shakeController = null;
+    _vibration.dispose();
     super.dispose();
   }
 
@@ -59,9 +63,7 @@ class _NoteButtonState extends State<NoteButton> {
     final settings = context.read<AnimationSettingsProvider>();
     final position = event.position ?? _globalCenter();
 
-    if (settings.vibrationAnimationEnabled) {
-      _shakeController?.forward(from: 0);
-    }
+    if (settings.vibrationAnimationEnabled) _vibration.strike();
     final effects = TouchEffects.of(context);
     if (settings.labelAnimationEnabled) {
       final naming = context.read<NoteNamingProvider>().naming;
@@ -77,51 +79,50 @@ class _NoteButtonState extends State<NoteButton> {
 
   /// Con [isLow] el nombre va sin girar: en una barra muy baja no se leería.
   Widget _buildBar(String label, {required bool isLow}) {
+    final theme = Theme.of(context);
     return FallingNotesLane(
       sound: widget.sound,
-      targetInset: _horizontalPadding + _circleSize / 2,
-      child: TextButton(
-        style: TextButton.styleFrom(
+      targetInset: _circleInset,
+      vibration: _vibration,
+      child: VibratingBar(
+        vibration: _vibration,
+        color: widget.color,
+        contentInset: _circleInset,
+        child: Padding(
           padding: EdgeInsets.symmetric(
             horizontal: _horizontalPadding,
             vertical: isLow ? 2 : 8,
           ),
-          elevation: 10,
-          backgroundColor: widget.color,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(50),
-          ),
-        ),
-        onPressed: null, // Los toques los gestiona NoteBoard
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Flexible(
-              // Reduce el nombre si la nota es muy baja o muy estrecha.
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: RotatedBox(
-                  quarterTurns: isLow ? 0 : 3,
-                  child: Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 30,
-                      color: Theme.of(context).textTheme.bodyLarge?.color,
-                      fontWeight: FontWeight.bold,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(
+                // Reduce el nombre si la nota es muy baja o muy estrecha.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: RotatedBox(
+                    quarterTurns: isLow ? 0 : 3,
+                    child: Text(
+                      label,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        fontSize: 30,
+                        color: theme.textTheme.bodyLarge?.color,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-            Container(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Theme.of(context).colorScheme.secondary,
+              Container(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: theme.colorScheme.secondary,
+                ),
+                width: _circleSize,
+                height: _circleSize,
               ),
-              width: _circleSize,
-              height: _circleSize,
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -129,8 +130,6 @@ class _NoteButtonState extends State<NoteButton> {
 
   @override
   Widget build(BuildContext context) {
-    final animationSettings = Provider.of<AnimationSettingsProvider>(context);
-
     final label =
         context.watch<NoteNamingProvider>().naming.labelFor(widget.name);
 
@@ -140,7 +139,7 @@ class _NoteButtonState extends State<NoteButton> {
     final bar = _buildBar(label, isLow: false);
     final lowBar = _buildBar(label, isLow: true);
 
-    Widget content = NoteTarget(
+    final content = NoteTarget(
       sound: widget.sound,
       // Permite tocar la nota con un lector de pantalla.
       child: Semantics(
@@ -157,23 +156,6 @@ class _NoteButtonState extends State<NoteButton> {
       ),
     );
 
-    // Envolver en ShakeWidget solo si la vibración está habilitada
-    if (animationSettings.vibrationAnimationEnabled) {
-      content = ShakeWidget(
-        key: ValueKey(widget.sound),
-        autoPlay: false,
-        enableWebMouseHover: false,
-        shakeConstant: ShakeLittleConstant1(),
-        duration: const Duration(seconds: 3),
-        onController: (controller) {
-          if (!mounted) return;
-          _shakeController = controller;
-        },
-        child: content,
-      );
-    } else {
-      _shakeController = null;
-    }
     return LessonHighlight(sound: widget.sound, child: content);
   }
 }

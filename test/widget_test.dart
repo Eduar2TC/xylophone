@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_shake_animated/flutter_shake_animated.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -23,6 +22,7 @@ import 'package:xylophone/providers/theme_provider.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/lesson_highlight.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/note_button.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/star_rating.dart';
+import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/widget_effects/bar_vibration.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/widget_effects/touch_effects.dart';
 
 /// Vibraciones pedidas al dispositivo desde el último [pumpApp].
@@ -169,8 +169,8 @@ void main() {
           lessThanOrEqualTo(TouchEffects.maxLabels));
     }
     debugOnRebuildDirtyWidget = null;
-    // Solo la sacudida de cada barra, no las letras ni las chispas.
-    expect(rebuilds, lessThanOrEqualTo(NoteRange.thirteen.count * 10));
+    // Los efectos y la vibración solo se vuelven a pintar.
+    expect(rebuilds, 0);
 
     for (final finger in fingers) {
       await finger.up();
@@ -563,7 +563,7 @@ void main() {
             find.ancestor(of: find.byIcon(icon), matching: find.byType(IconButton)),
           );
           for (int i = 0; i < 8; i++) {
-            expect(button.overlaps(tester.getRect(find.descendant(of: notes.at(i), matching: find.byType(TextButton)))), isFalse);
+            expect(button.overlaps(tester.getRect(find.descendant(of: notes.at(i), matching: find.byType(VibratingBar)))), isFalse);
           }
         }
       });
@@ -603,9 +603,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
       final label = effectsOf(tester).activeLabels.isNotEmpty;
       final sparks = effectsOf(tester).activeBursts > 0;
-      await tester.pump(const Duration(seconds: 1));
-      // La letra y las chispas ya terminaron: solo sigue la sacudida.
-      final shake = tester.hasRunningAnimations;
+      final shake = tester
+          .widgetList<VibratingBar>(find.byType(VibratingBar))
+          .any((bar) => bar.vibration.isActive);
       await tester.pumpAndSettle();
       return (label: label, sparks: sparks, shake: shake);
     }
@@ -632,7 +632,6 @@ void main() {
         expect(await tapEffects(tester), (label: true, sparks: true, shake: true),
             reason: '$name encendido de nuevo');
       }
-      expect(find.byType(ShakeWidget), findsNWidgets(8));
     });
 
     testWidgets('las animaciones apagadas siguen así al reabrir la app',
@@ -974,7 +973,7 @@ void main() {
           final bar = find.byWidgetPredicate(
               (w) => w is NoteButton && w.sound == sound);
           final rect = tester.getRect(
-              find.descendant(of: bar, matching: find.byType(TextButton)));
+              find.descendant(of: bar, matching: find.byType(VibratingBar)));
           for (final icon in [Icons.settings, Icons.queue_music]) {
             final button = tester.getRect(find.ancestor(
                 of: find.byIcon(icon), matching: find.byType(IconButton)));
