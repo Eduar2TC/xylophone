@@ -6,49 +6,37 @@ import 'package:flutter/material.dart';
 /// Una zona del atlas. [anchor] es la punta de la chispa dentro de ella.
 typedef SparkSprite = ({Rect rect, Offset anchor});
 
-/// Una letra ya dibujada. [size] incluye el margen de la sombra y [textSize]
-/// es solo el texto.
-typedef LabelSprite = ({ui.Image image, Size size, Size textSize});
-
-/// Imágenes de las chispas y las letras, con su desenfoque ya aplicado.
+/// Imágenes de las chispas y las notas musicales, con su desenfoque ya aplicado.
 class EffectSprites {
-  EffectSprites({required this.devicePixelRatio, required this.textScaler})
+  EffectSprites({required this.devicePixelRatio})
       // Con la raíz, y no con el valor completo, las chispas tienen un tamaño
       // cómodo tanto en pantallas normales como en las de mucha densidad.
       : sparkScale = math.sqrt(devicePixelRatio) {
     _buildSparks();
+    _buildMusicNotes();
   }
 
   /// Formas de chispa distintas entre las que se elige al azar.
   static const int sparkCount = 16;
 
-  /// Tamaño máximo de una letra durante su animación. Se dibujan a ese tamaño
-  /// para que nunca haya que ampliarlas.
-  static const double maxLabelScale = 1.5;
+  /// Tamaño máximo de una nota musical durante su animación. Se dibujan a ese
+  /// tamaño para que nunca haya que ampliarlas.
+  static const double maxMusicNoteScale = 1.5;
 
-  static const TextStyle _labelStyle = TextStyle(
-    fontSize: 32,
-    fontFamily: 'Saira',
-    fontWeight: FontWeight.bold,
-    color: Colors.white,
-    shadows: [Shadow(blurRadius: 8, color: Colors.black)],
-  );
+  /// Lado de la zona de cada nota musical, con sitio para la sombra.
+  static const double musicNoteCell = 64;
 
   final double devicePixelRatio;
-  final TextScaler textScaler;
   final double sparkScale;
 
   /// En blanco: el color se aplica al dibujar cada una.
   late final ui.Image sparkAtlas;
   final List<SparkSprite> trails = [];
   final List<SparkSprite> heads = [];
-  final Map<String, LabelSprite> _labels = {};
 
-  bool matches(double devicePixelRatio, TextScaler textScaler) =>
-      this.devicePixelRatio == devicePixelRatio &&
-      this.textScaler == textScaler;
-
-  LabelSprite label(String text) => _labels[text] ??= _buildLabel(text);
+  /// En blanco con sombra negra: al colorearlas, la sombra sigue negra.
+  late final ui.Image musicNoteAtlas;
+  final List<Rect> musicNotes = [];
 
   void _buildSparks() {
     final random = math.Random(7);
@@ -104,31 +92,71 @@ class EffectSprites {
     );
   }
 
-  LabelSprite _buildLabel(String text) {
-    const shadowMargin = 16.0;
-    final painter = TextPainter(
-      text: TextSpan(text: text, style: _labelStyle),
-      textDirection: TextDirection.ltr,
-      textScaler: textScaler,
-    )..layout();
-    final textSize = painter.size;
-    final size = Size(
-      textSize.width + shadowMargin * 2,
-      textSize.height + shadowMargin * 2,
-    );
-    final resolution = devicePixelRatio * maxLabelScale;
+  void _buildMusicNotes() {
+    final resolution = devicePixelRatio * maxMusicNoteScale;
     final recorder = ui.PictureRecorder();
-    painter.paint(
-      Canvas(recorder)..scale(resolution),
-      const Offset(shadowMargin, shadowMargin),
-    );
-    painter.dispose();
-    return (
-      image: _toImage(recorder, size * resolution),
-      size: size,
-      textSize: textSize,
+    final canvas = Canvas(recorder)..scale(resolution);
+    final shadow = Paint()
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
+    final fill = Paint()..color = Colors.white;
+    final shapes = [
+      _singleNote(flags: 1),
+      _beamedNotes(beams: 1),
+      _singleNote(flags: 2),
+      _beamedNotes(beams: 2),
+    ];
+    for (final (i, parts) in shapes.indexed) {
+      final origin = Offset(musicNoteCell * i, 0);
+      for (final paint in [shadow, fill]) {
+        for (final part in parts) {
+          canvas.drawPath(part.shift(origin), paint);
+        }
+      }
+      musicNotes.add(
+        (origin * resolution) & (const Size.square(musicNoteCell) * resolution),
+      );
+    }
+    musicNoteAtlas = _toImage(
+      recorder,
+      Size(musicNoteCell * shapes.length, musicNoteCell) * resolution,
     );
   }
+
+  /// Corchea, o semicorchea con dos [flags].
+  List<Path> _singleNote({required int flags}) => [
+        _noteHead(const Offset(27, 46)),
+        Path()..addRect(const Rect.fromLTRB(31, 14, 34, 45)),
+        for (int i = 0; i < flags; i++)
+          (Path()
+                ..moveTo(31, 14)
+                ..cubicTo(33, 23, 46, 24, 41, 38)
+                ..cubicTo(42, 30, 36, 27, 31, 26)
+                ..close())
+              .shift(Offset(0, 8.0 * i)),
+      ];
+
+  /// Dos corcheas unidas, o dos semicorcheas con dos [beams].
+  List<Path> _beamedNotes({required int beams}) => [
+        _noteHead(const Offset(20, 48)),
+        _noteHead(const Offset(41, 45)),
+        Path()..addRect(const Rect.fromLTRB(24, 18, 27, 47)),
+        Path()..addRect(const Rect.fromLTRB(45, 15, 48, 44)),
+        for (int i = 0; i < beams; i++)
+          Path()
+            ..addPolygon([
+              Offset(24, 17 + 8.5 * i),
+              Offset(48, 14 + 8.5 * i),
+              Offset(48, 20 + 8.5 * i),
+              Offset(24, 23 + 8.5 * i),
+            ], true),
+      ];
+
+  Path _noteHead(Offset center) => (Path()
+        ..addOval(
+            Rect.fromCenter(center: Offset.zero, width: 15, height: 11)))
+      .transform((Matrix4.translationValues(center.dx, center.dy, 0)
+            ..rotateZ(-0.35))
+          .storage);
 
   ui.Image _toImage(ui.PictureRecorder recorder, Size size) {
     final picture = recorder.endRecording();
@@ -139,8 +167,6 @@ class EffectSprites {
 
   void dispose() {
     sparkAtlas.dispose();
-    for (final label in _labels.values) {
-      label.image.dispose();
-    }
+    musicNoteAtlas.dispose();
   }
 }

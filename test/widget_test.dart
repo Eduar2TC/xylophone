@@ -138,21 +138,21 @@ void main() {
     expect(notes, findsNWidgets(5));
   });
 
-  testWidgets('la etiqueta flotante no captura los toques', (tester) async {
+  testWidgets('la nota musical flotante no captura los toques', (tester) async {
     await pumpApp(tester);
     final position = tester.getCenter(notes.at(3));
     await tester.tapAt(position);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
-    // La letra sale del punto tocado, así que aún está encima.
+    // Sale del punto tocado, así que aún está encima.
     await tester.tapAt(position);
     await tester.pump();
-    expect(effectsOf(tester).activeLabels, hasLength(2));
+    expect(effectsOf(tester).activeMusicNotes, hasLength(2));
     await tester.pumpAndSettle();
   });
 
-  testWidgets('arrastrar varios dedos no acumula letras ni reconstruye widgets',
+  testWidgets('arrastrar varios dedos no acumula efectos ni reconstruye widgets',
       (tester) async {
     await pumpApp(tester, prefs: {'note_range': 'thirteen'});
     final top = tester.getCenter(notes.first);
@@ -167,8 +167,8 @@ void main() {
         await finger.moveTo(i.isEven ? bottom : top);
       }
       await tester.pump(const Duration(milliseconds: 16));
-      expect(effectsOf(tester).activeLabels.length,
-          lessThanOrEqualTo(TouchEffects.maxLabels));
+      expect(effectsOf(tester).activeMusicNotes.length,
+          lessThanOrEqualTo(TouchEffects.maxMusicNotes));
     }
     debugOnRebuildDirtyWidget = null;
     // Los efectos y la vibración solo se vuelven a pintar.
@@ -178,7 +178,7 @@ void main() {
       await finger.up();
     }
     await tester.pumpAndSettle();
-    expect(effectsOf(tester).activeLabels, isEmpty);
+    expect(effectsOf(tester).activeMusicNotes, isEmpty);
     expect(effectsOf(tester).activeBursts, 0);
   });
 
@@ -349,12 +349,6 @@ void main() {
     }
     expect(find.text('Do'), findsNWidgets(2));
 
-    // La etiqueta flotante usa el mismo nombre.
-    await tester.tap(find.text('Sol'));
-    await tester.pump();
-    expect(effectsOf(tester).activeLabels, ['Sol']);
-    await tester.pumpAndSettle();
-
     // Un provider nuevo recupera el valor guardado.
     final reloaded = NoteNamingProvider();
     addTearDown(reloaded.dispose);
@@ -452,12 +446,14 @@ void main() {
     });
   });
 
+  final colorOfG = noteList.firstWhere((note) => note.sound == 5).color;
+
   testWidgets('tocar una nota desde el código muestra sus animaciones',
       (tester) async {
     await pumpApp(tester);
     read<NotePlayer>(tester).play(5);
     await tester.pump();
-    expect(effectsOf(tester).activeLabels, ['G']);
+    expect(effectsOf(tester).activeMusicNotes, [colorOfG]);
     await tester.pumpAndSettle();
   });
 
@@ -466,7 +462,7 @@ void main() {
     await pumpApp(tester);
     tester.semantics.tap(find.semantics.byLabel('G'));
     await tester.pump();
-    expect(effectsOf(tester).activeLabels, ['G']);
+    expect(effectsOf(tester).activeMusicNotes, [colorOfG]);
     await tester.pumpAndSettle();
     semantics.dispose();
   });
@@ -598,29 +594,29 @@ void main() {
     }
 
     /// Toca una nota y devuelve qué efectos aparecen.
-    Future<({bool label, bool sparks, bool shake})> tapEffects(
+    Future<({bool musicNote, bool sparks, bool shake})> tapEffects(
         WidgetTester tester) async {
       await tester.tap(notes.at(3));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
-      final label = effectsOf(tester).activeLabels.isNotEmpty;
+      final musicNote = effectsOf(tester).activeMusicNotes.isNotEmpty;
       final sparks = effectsOf(tester).activeBursts > 0;
       final shake = tester
           .widgetList<VibratingBar>(find.byType(VibratingBar))
           .any((bar) => bar.vibration.isActive);
       await tester.pumpAndSettle();
-      return (label: label, sparks: sparks, shake: shake);
+      return (musicNote: musicNote, sparks: sparks, shake: shake);
     }
 
     testWidgets('cada switch activa y desactiva solo su animación',
         (tester) async {
       await pumpApp(tester);
-      expect(await tapEffects(tester), (label: true, sparks: true, shake: true));
+      expect(await tapEffects(tester), (musicNote: true, sparks: true, shake: true));
 
       const switches = {
-        'Overlay label animation': (label: false, sparks: true, shake: true),
-        'Particles': (label: true, sparks: false, shake: true),
-        'Shake the note': (label: true, sparks: true, shake: false),
+        'Floating music notes': (musicNote: false, sparks: true, shake: true),
+        'Particles': (musicNote: true, sparks: false, shake: true),
+        'Shake the note': (musicNote: true, sparks: true, shake: false),
       };
       for (final MapEntry(key: name, value: expected) in switches.entries) {
         await openSettings(tester);
@@ -631,7 +627,7 @@ void main() {
         await openSettings(tester);
         await toggle(tester, name);
         await closeSettings(tester);
-        expect(await tapEffects(tester), (label: true, sparks: true, shake: true),
+        expect(await tapEffects(tester), (musicNote: true, sparks: true, shake: true),
             reason: '$name encendido de nuevo');
       }
     });
@@ -640,13 +636,13 @@ void main() {
         (tester) async {
       await pumpApp(tester);
       await openSettings(tester);
-      for (final name in ['Overlay label animation', 'Particles', 'Shake the note']) {
+      for (final name in ['Floating music notes', 'Particles', 'Shake the note']) {
         await toggle(tester, name);
       }
       final reloaded = AnimationSettingsProvider();
       addTearDown(reloaded.dispose);
       await tester.pump();
-      expect(reloaded.labelAnimationEnabled, isFalse);
+      expect(reloaded.musicNotesEnabled, isFalse);
       expect(reloaded.particlesEnabled, isFalse);
       expect(reloaded.vibrationAnimationEnabled, isFalse);
     });

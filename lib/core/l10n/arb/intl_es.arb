@@ -20,7 +20,7 @@
   "cancel": "Cancelar",
   "reset_colors": "¿Restablecer colores?",
   "are_you_sure_you_want_to_reset_the_colors_of_the_notes": "¿Estás seguro de que deseas restablecer los colores de las notas?",
-  "note_label_animation": "Animación de letra de la nota",
+  "music_notes_animation": "Notas musicales al tocar",
   "other": "Otro",
   "particles": "Partículas",
   "vibration_animation": "Sacudir la nota",

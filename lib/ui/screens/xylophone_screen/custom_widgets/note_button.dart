@@ -65,9 +65,8 @@ class _NoteButtonState extends State<NoteButton>
 
     if (settings.vibrationAnimationEnabled) _vibration.strike();
     final effects = TouchEffects.of(context);
-    if (settings.labelAnimationEnabled) {
-      final naming = context.read<NoteNamingProvider>().naming;
-      effects.showLabel(position, naming.labelFor(widget.name));
+    if (settings.musicNotesEnabled) {
+      effects.showMusicNote(position, widget.color);
     }
     if (settings.particlesEnabled) effects.showSparks(position, widget.color);
   }

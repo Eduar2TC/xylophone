@@ -27,7 +27,7 @@
   "cancel": "Cancel",
   "reset_colors": "Reset colors?",
   "are_you_sure_you_want_to_reset_the_colors_of_the_notes": "Are you sure you want to reset the colors of the notes?",
-  "note_label_animation": "Overlay label animation",
+  "music_notes_animation": "Floating music notes",
   "other": "Other",
   "particles": "Particles",
   "vibration_animation": "Shake the note",

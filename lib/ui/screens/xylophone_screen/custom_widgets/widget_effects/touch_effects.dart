@@ -5,16 +5,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/widget_effects/effect_sprites.dart';
 
-/// Dibuja sobre [child] las letras y chispas que salen al tocar las notas.
+/// Dibuja sobre [child] las notas musicales y chispas que salen al tocar las notas.
 ///
 /// Todas comparten una capa y un reloj, y se pintan con imágenes ya preparadas
-/// ([EffectSprites]): desenfocar cada chispa y cada letra en cada fotograma
-/// colapsaba la tarjeta gráfica al arrastrar los dedos.
+/// ([EffectSprites]): desenfocar cada una en cada fotograma colapsaba la tarjeta gráfica al arrastrar los dedos.
 class TouchEffects extends StatefulWidget {
   const TouchEffects({super.key, required this.child});
 
-  /// Más letras a la vez se amontonan y no se pueden leer.
-  static const int maxLabels = 20;
+  /// Más notas musicales a la vez se amontonan y tapan las barras.
+  static const int maxMusicNotes = 20;
 
   final Widget child;
 
@@ -28,15 +27,16 @@ class TouchEffects extends StatefulWidget {
 class TouchEffectsState extends State<TouchEffects>
     with SingleTickerProviderStateMixin {
   final math.Random _random = math.Random();
-  final List<_Label> _labels = [];
+  final List<_MusicNote> _musicNotes = [];
   final List<_SparkBurst> _bursts = [];
   final ValueNotifier<int> _frame = ValueNotifier(0);
   late final Ticker _ticker = createTicker(_onTick);
   EffectSprites? _sprites;
 
-  /// Letras que se están mostrando, de la más antigua a la más reciente.
+  /// Colores de las notas musicales que se están mostrando, de la más antigua a
+  /// la más reciente.
   @visibleForTesting
-  Iterable<String> get activeLabels => _labels.map((label) => label.text);
+  Iterable<Color> get activeMusicNotes => _musicNotes.map((note) => note.color);
 
   @visibleForTesting
   int get activeBursts => _bursts.length;
@@ -45,13 +45,9 @@ class TouchEffectsState extends State<TouchEffects>
   void didChangeDependencies() {
     super.didChangeDependencies();
     final devicePixelRatio = MediaQuery.devicePixelRatioOf(context);
-    final textScaler = MediaQuery.textScalerOf(context);
-    if (_sprites?.matches(devicePixelRatio, textScaler) ?? false) return;
+    if (_sprites?.devicePixelRatio == devicePixelRatio) return;
     _sprites?.dispose();
-    _sprites = EffectSprites(
-      devicePixelRatio: devicePixelRatio,
-      textScaler: textScaler,
-    );
+    _sprites = EffectSprites(devicePixelRatio: devicePixelRatio);
   }
 
   @override
@@ -62,12 +58,16 @@ class TouchEffectsState extends State<TouchEffects>
     super.dispose();
   }
 
-  void showLabel(Offset globalPosition, String text) {
-    if (_labels.length == TouchEffects.maxLabels) _labels.removeAt(0);
-    _labels.add(_Label(
+  void showMusicNote(Offset globalPosition, Color color) {
+    if (_musicNotes.length == TouchEffects.maxMusicNotes) {
+      _musicNotes.removeAt(0);
+    }
+    _musicNotes.add(_MusicNote(
       origin: _toLocal(globalPosition),
-      text: text,
+      color: color,
+      sprite: _random.nextInt(_sprites!.musicNotes.length),
       drift: (_random.nextDouble() - 0.5) * 200,
+      tilt: (_random.nextDouble() - 0.5) * 0.9,
     ));
     _start();
   }
@@ -89,9 +89,9 @@ class TouchEffectsState extends State<TouchEffects>
   }
 
   void _onTick(Duration elapsed) {
-    _labels.removeWhere((label) => label.advance(elapsed));
+    _musicNotes.removeWhere((note) => note.advance(elapsed));
     _bursts.removeWhere((burst) => burst.advance(elapsed));
-    if (_labels.isEmpty && _bursts.isEmpty) _ticker.stop();
+    if (_musicNotes.isEmpty && _bursts.isEmpty) _ticker.stop();
     _frame.value++;
   }
 
@@ -107,7 +107,7 @@ class TouchEffectsState extends State<TouchEffects>
             child: RepaintBoundary(
               child: CustomPaint(
                 painter: _EffectsPainter(
-                  labels: _labels,
+                  musicNotes: _musicNotes,
                   bursts: _bursts,
                   sprites: _sprites!,
                   repaint: _frame,
@@ -140,26 +140,38 @@ abstract class _Effect {
   }
 }
 
-class _Label extends _Effect {
-  _Label({required this.origin, required this.text, required this.drift})
-      : super(const Duration(milliseconds: 900));
+class _MusicNote extends _Effect {
+  _MusicNote({
+    required this.origin,
+    required this.color,
+    required this.sprite,
+    required this.drift,
+    required this.tilt,
+  })  : tint = Color.lerp(color, Colors.white, 0.65)!,
+        super(const Duration(milliseconds: 900));
 
   final Offset origin;
-  final String text;
+
+  /// El de la barra. Se pinta más claro ([tint]) para que destaque sobre ella.
+  final Color color;
+  final Color tint;
+  final int sprite;
 
   /// Desplazamiento horizontal al final de la animación.
   final double drift;
+  final double tilt;
 
-  Offset get offset =>
+  Offset get center =>
       origin + Offset(drift, -120) * Curves.easeOut.transform(progress);
 
-  double get opacity => 1 - Curves.easeIn.transform(progress);
+  /// Se desvanece en la segunda mitad.
+  double get opacity => 1 - (progress * 2 - 1).clamp(0.0, 1.0);
 
   /// Crece hasta la mitad y luego encoge.
   double get scale => progress < 0.5
-      ? ui.lerpDouble(0.2, EffectSprites.maxLabelScale,
+      ? ui.lerpDouble(0.2, EffectSprites.maxMusicNoteScale,
           Curves.easeOut.transform(progress * 2))!
-      : ui.lerpDouble(EffectSprites.maxLabelScale, 0.2,
+      : ui.lerpDouble(EffectSprites.maxMusicNoteScale, 0.2,
           Curves.easeIn.transform(progress * 2 - 1))!;
 }
 
@@ -195,22 +207,20 @@ class _SparkBurst extends _Effect {
 
 class _EffectsPainter extends CustomPainter {
   _EffectsPainter({
-    required this.labels,
+    required this.musicNotes,
     required this.bursts,
     required this.sprites,
     required Listenable repaint,
   }) : super(repaint: repaint);
 
-  final List<_Label> labels;
+  final List<_MusicNote> musicNotes;
   final List<_SparkBurst> bursts;
   final EffectSprites sprites;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (bursts.isNotEmpty) _paintSparks(canvas);
-    for (final label in labels) {
-      _paintLabel(canvas, label);
-    }
+    if (musicNotes.isNotEmpty) _paintMusicNotes(canvas);
   }
 
   /// Todas las chispas se dibujan en una sola operación.
@@ -264,20 +274,36 @@ class _EffectsPainter extends CustomPainter {
     );
   }
 
-  void _paintLabel(Canvas canvas, _Label label) {
-    final sprite = sprites.label(label.text);
-    canvas.drawImageRect(
-      sprite.image,
-      Offset.zero &
-          Size(sprite.image.width.toDouble(), sprite.image.height.toDouble()),
-      Rect.fromCenter(
-        center: label.offset + sprite.textSize.center(Offset.zero),
-        width: sprite.size.width * label.scale,
-        height: sprite.size.height * label.scale,
-      ),
-      Paint()
-        ..color = Colors.white.withValues(alpha: label.opacity)
-        ..filterQuality = FilterQuality.medium,
+  /// También en una sola operación.
+  void _paintMusicNotes(Canvas canvas) {
+    final transforms = <RSTransform>[];
+    final rects = <Rect>[];
+    final colors = <Color>[];
+    final resolution =
+        sprites.devicePixelRatio * EffectSprites.maxMusicNoteScale;
+
+    for (final note in musicNotes) {
+      final rect = sprites.musicNotes[note.sprite];
+      final center = note.center;
+      transforms.add(RSTransform.fromComponents(
+        rotation: note.tilt * note.progress,
+        scale: note.scale / resolution,
+        anchorX: rect.width / 2,
+        anchorY: rect.height / 2,
+        translateX: center.dx,
+        translateY: center.dy,
+      ));
+      rects.add(rect);
+      colors.add(note.tint.withValues(alpha: note.opacity));
+    }
+    canvas.drawAtlas(
+      sprites.musicNoteAtlas,
+      transforms,
+      rects,
+      colors,
+      BlendMode.modulate,
+      null,
+      Paint()..filterQuality = FilterQuality.medium,
     );
   }
 

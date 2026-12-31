@@ -75,7 +75,7 @@ class AppLocalizationsEs extends AppLocalizations {
       '¿Estás seguro de que deseas restablecer los colores de las notas?';
 
   @override
-  String get note_label_animation => 'Animación de letra de la nota';
+  String get music_notes_animation => 'Notas musicales al tocar';
 
   @override
   String get other => 'Otro';

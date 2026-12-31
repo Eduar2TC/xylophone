@@ -275,15 +275,15 @@ class SettingsScreen extends StatelessWidget {
             physics: const NeverScrollableScrollPhysics(), 
             children: [
               ListTile(
-                leading: Icon(Icons.text_fields, color: theme.iconTheme.color),
+                leading: Icon(Icons.music_note, color: theme.iconTheme.color),
                 title: Text(
-                  locale.note_label_animation,
+                  locale.music_notes_animation,
                   style: theme.textTheme.bodyLarge,
                 ),
                 trailing: Switch(
-                  value: animationSettingsProvider.labelAnimationEnabled,
+                  value: animationSettingsProvider.musicNotesEnabled,
                   onChanged: (value) {
-                    animationSettingsProvider.setLabelAnimationEnabled(value);
+                    animationSettingsProvider.setMusicNotesEnabled(value);
                   },
                 ),
               ),
