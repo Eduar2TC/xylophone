@@ -66,6 +66,8 @@
   },
   "repeat": "Play again",
   "share": "Share",
+  "share_challenge": "Can you beat me?",
+  "share_challenge_perfect": "Three stars! And you?",
   "share_error": "The image could not be shared.",
   "share_message": "I got {count, plural, =1{1 star} other{{count} stars}} on {melody} with {app}!",
   "@share_message": {

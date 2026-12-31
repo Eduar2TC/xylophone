@@ -8,6 +8,7 @@ import 'package:xylophone/providers/locale_provider.dart';
 import 'package:xylophone/providers/note_naming_provider.dart';
 import 'package:xylophone/providers/notes_provider.dart';
 import 'package:xylophone/providers/theme_provider.dart';
+import 'package:xylophone/ui/widgets/dialog_action.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -146,15 +147,15 @@ class SettingsScreen extends StatelessWidget {
                               ),
                             ),
                             actions: [
-                              TextButton(
-                                child: Text(locale.ok),
+                              DialogAction(
+                                label: locale.ok,
                                 onPressed: () {
                                   notesProvider.updateNoteColor(note.sound, pickerColor);
                                   Navigator.of(context).pop();
                                 },
                               ),
-                              TextButton(
-                                child: Text(locale.cancel),
+                              DialogAction(
+                                label: locale.cancel,
                                 onPressed: () => Navigator.of(context).pop(),
                               ),
                             ],
@@ -198,12 +199,12 @@ class SettingsScreen extends StatelessWidget {
                             title: Text(locale.reset_colors),
                             content: Text(locale.are_you_sure_you_want_to_reset_the_colors_of_the_notes),
                             actions: [
-                              TextButton(
-                                child: Text(locale.cancel),
+                              DialogAction(
+                                label: locale.cancel,
                                 onPressed: () => Navigator.of(context).pop(),
                               ),
-                              TextButton(
-                                child: Text(locale.ok),
+                              DialogAction(
+                                label: locale.ok,
                                 onPressed: () {
                                   notesProvider.resetColors();
                                   Navigator.of(context).pop();

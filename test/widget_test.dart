@@ -10,7 +10,9 @@ import 'package:xylophone/core/constants/notes_constants.dart';
 import 'package:xylophone/core/helpers/haptics.dart';
 import 'package:xylophone/core/helpers/note_player.dart';
 import 'package:xylophone/core/helpers/prefs_helper.dart';
+import 'package:xylophone/core/helpers/result_image.dart';
 import 'package:xylophone/core/helpers/sharing.dart';
+import 'package:xylophone/core/helpers/star_records.dart';
 import 'package:xylophone/providers/animation_settings_provider.dart';
 import 'package:xylophone/providers/falling_notes_provider.dart';
 import 'package:xylophone/providers/feedback_settings_provider.dart';
@@ -1263,9 +1265,9 @@ void main() {
       await tester.runAsync(() async {
         await tester.tap(find.text('Share'));
         await tester.pump();
-        final button = find.widgetWithText(TextButton, 'Share');
+        final button = find.widgetWithText(FilledButton, 'Share');
         for (int i = 0; i < 100; i++) {
-          if (tester.widget<TextButton>(button).enabled) break;
+          if (tester.widget<FilledButton>(button).enabled) break;
           await Future<void>.delayed(const Duration(milliseconds: 50));
           await tester.pump();
         }
@@ -1295,6 +1297,27 @@ void main() {
       expect(find.text('The image could not be shared.'), findsNothing);
     });
 
+    testWidgets('la imagen se crea para todas las melodías y resultados',
+        (tester) async {
+      await tester.runAsync(() async {
+        for (final melody in Melody.values) {
+          for (int stars = 1; stars <= maxStars; stars++) {
+            final png = await ResultImage(
+              melody: melody,
+              title: 'Un título tan largo que no cabe en la imagen entera',
+              modeName: 'Falling notes',
+              mistakes: '2 mistakes',
+              challenge: 'Can you beat me?',
+              appName: 'XyloTapp',
+              stars: stars,
+              noteColors: {for (final note in noteList) note.sound: note.color},
+            ).toPng();
+            expect(png, isNotEmpty);
+          }
+        }
+      });
+    });
+
     testWidgets('si falla lo dice y se puede reintentar', (tester) async {
       replaceShare((_) async => throw Exception('sin apps'));
       await pumpApp(tester);
@@ -1311,6 +1334,38 @@ void main() {
       expect(find.text('Try again!'), findsOneWidget);
       expect(find.text('Share'), findsNothing);
     });
+
+    for (final theme in ['light', 'dark', 'ocean', 'charcoal']) {
+      testWidgets('los botones se leen bien en el tema $theme', (tester) async {
+        await pumpApp(tester, prefs: {'app_theme': theme});
+        await completeLesson(tester);
+        Color colorOf(String label) => tester
+            .widget<RichText>(find.descendant(
+                of: find.text(label), matching: find.byType(RichText)))
+            .text
+            .style!
+            .color!;
+        Color backgroundOf(Finder finder) => tester
+            .widget<Material>(
+                find.descendant(of: finder, matching: find.byType(Material)).first)
+            .color!;
+        double contrast(Color a, Color b) {
+          final luminances = [a.computeLuminance(), b.computeLuminance()]..sort();
+          return (luminances.last + 0.05) / (luminances.first + 0.05);
+        }
+
+        final dialog = backgroundOf(find.byType(AlertDialog));
+        // El mínimo que recomienda WCAG para texto normal.
+        for (final label in ['Close', 'Play again']) {
+          expect(contrast(colorOf(label), dialog), greaterThanOrEqualTo(4.5));
+        }
+        expect(
+          contrast(colorOf('Share'),
+              backgroundOf(find.widgetWithText(FilledButton, 'Share'))),
+          greaterThanOrEqualTo(4.5),
+        );
+      });
+    }
 
     testWidgets('el resultado cabe en horizontal', (tester) async {
       setScreenSize(tester, const Size(640, 360));

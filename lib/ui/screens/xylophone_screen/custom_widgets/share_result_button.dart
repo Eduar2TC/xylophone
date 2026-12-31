@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:xylophone/core/constants/melodies.dart';
 import 'package:xylophone/core/helpers/result_image.dart';
 import 'package:xylophone/core/helpers/sharing.dart';
+import 'package:xylophone/core/helpers/star_records.dart';
 import 'package:xylophone/core/l10n/arb_output/generated/app_localizations.dart';
 import 'package:xylophone/providers/notes_provider.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/melody_button.dart';
@@ -14,11 +15,13 @@ class ShareResultButton extends StatefulWidget {
     required this.melody,
     required this.modeName,
     required this.stars,
+    required this.mistakes,
   });
 
   final Melody melody;
   final String modeName;
   final int stars;
+  final int mistakes;
 
   @override
   State<ShareResultButton> createState() => _ShareResultButtonState();
@@ -36,7 +39,11 @@ class _ShareResultButtonState extends State<ShareResultButton> {
     final image = ResultImage(
       melody: widget.melody,
       title: title,
-      subtitle: widget.modeName,
+      modeName: widget.modeName,
+      mistakes: locale.lesson_mistakes(widget.mistakes),
+      challenge: widget.stars == maxStars
+          ? locale.share_challenge_perfect
+          : locale.share_challenge,
       appName: locale.app_name,
       stars: widget.stars,
       noteColors: {
@@ -74,7 +81,12 @@ class _ShareResultButtonState extends State<ShareResultButton> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        TextButton.icon(
+        FilledButton.icon(
+          // Los colores de las estrellas: se leen bien en todos los temas.
+          style: FilledButton.styleFrom(
+            backgroundColor: const Color(0xffffc107),
+            foregroundColor: const Color(0xff1e1c14),
+          ),
           // Desactivado mientras se prepara, para no abrir dos menús.
           onPressed: _isSharing ? null : _share,
           icon: const Icon(Icons.share),

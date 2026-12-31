@@ -173,6 +173,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get share => 'Share';
 
   @override
+  String get share_challenge => 'Can you beat me?';
+
+  @override
+  String get share_challenge_perfect => 'Three stars! And you?';
+
+  @override
   String get share_error => 'The image could not be shared.';
 
   @override

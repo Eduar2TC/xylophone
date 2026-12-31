@@ -164,7 +164,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String lesson_done_message(String melody) {
-    return 'Has tocado $melody.';
+    return 'Has tocado «$melody».';
   }
 
   @override
@@ -172,6 +172,12 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get share => 'Compartir';
+
+  @override
+  String get share_challenge => '¿Puedes superarme?';
+
+  @override
+  String get share_challenge_perfect => '¡Tres estrellas! ¿Y tú?';
 
   @override
   String get share_error => 'No se pudo compartir la imagen.';

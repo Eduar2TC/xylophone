@@ -4,6 +4,7 @@ import 'package:xylophone/core/l10n/arb_output/generated/app_localizations.dart'
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/melody_button.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/share_result_button.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/star_rating.dart';
+import 'package:xylophone/ui/widgets/dialog_action.dart';
 
 /// Muestra el resultado de una melodía. Devuelve true para repetirla.
 Future<bool> showResultDialog(
@@ -37,23 +38,24 @@ Future<bool> showResultDialog(
               ),
             Text(locale.lesson_mistakes(mistakes)),
             if (stars > 0) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: 16),
               ShareResultButton(
                 melody: melody,
                 modeName: modeName,
                 stars: stars,
+                mistakes: mistakes,
               ),
             ],
           ],
         ),
         actions: [
-          TextButton(
+          DialogAction(
+            label: locale.close,
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text(locale.close),
           ),
-          TextButton(
+          DialogAction(
+            label: locale.repeat,
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text(locale.repeat),
           ),
         ],
       );

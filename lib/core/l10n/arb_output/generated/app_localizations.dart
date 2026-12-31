@@ -413,6 +413,18 @@ abstract class AppLocalizations {
   /// **'Share'**
   String get share;
 
+  /// No description provided for @share_challenge.
+  ///
+  /// In en, this message translates to:
+  /// **'Can you beat me?'**
+  String get share_challenge;
+
+  /// No description provided for @share_challenge_perfect.
+  ///
+  /// In en, this message translates to:
+  /// **'Three stars! And you?'**
+  String get share_challenge_perfect;
+
   /// No description provided for @share_error.
   ///
   /// In en, this message translates to:
