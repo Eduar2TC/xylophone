@@ -120,6 +120,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get play_melody => 'Play a melody';
 
   @override
+  String get melodies_hint => 'Learn songs and play';
+
+  @override
   String get stop_melody => 'Stop the melody';
 
   @override

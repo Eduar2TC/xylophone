@@ -8,6 +8,7 @@ import 'package:xylophone/providers/melody_provider.dart';
 import 'package:xylophone/providers/notes_provider.dart';
 import 'package:xylophone/ui/screens/settings_screen/settings_screen.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/circle_button.dart';
+import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/melodies_hint.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/melody_button.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/note_bars.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/note_board.dart';
@@ -190,13 +191,14 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> {
                     top: 10,
                     right: 10,
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         IconButton(
                           highlightColor: Colors.lightBlueAccent.withAlpha(50),
                           icon: const Icon(Icons.settings, size: 52),
                           onPressed: _openSettings,
                         ),
-                        const MelodyButton(),
+                        const MelodiesHint(child: MelodyButton()),
                       ],
                     ),
                   ),
