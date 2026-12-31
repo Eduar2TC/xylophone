@@ -20,7 +20,8 @@ void main() {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   // Sin await: la interfaz no espera a que carguen los sonidos.
-  unawaited(Sound.preload(noteList.map((note) => note.sound)));
+  // Primero las 8 notas básicas, que están en los dos rangos.
+  unawaited(Sound.preload(noteList.reversed.map((note) => note.sound)));
   runApp(
     MultiProvider(
       providers: [

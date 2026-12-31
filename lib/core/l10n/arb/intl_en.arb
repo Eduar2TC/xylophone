@@ -40,6 +40,7 @@
   "theme_ocean": "Ocean",
   "theme_charcoal": "Charcoal",
   "note_names": "Note names",
+  "note_count": "Number of notes",
   "play_melody": "Play a melody",
   "stop_melody": "Stop the melody",
   "melody_twinkle": "Twinkle Twinkle Little Star",

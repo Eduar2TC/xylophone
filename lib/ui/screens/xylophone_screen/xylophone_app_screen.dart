@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:xylophone/core/constants/notes_constants.dart';
 import 'package:xylophone/core/helpers/note_player.dart';
 import 'package:xylophone/core/l10n/arb_output/generated/app_localizations.dart';
 import 'package:xylophone/core/models/note_data.dart';
@@ -108,8 +109,7 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> with TickerProv
     final newNotes = List<NoteData>.from(_notesProvider.notes);
 
     // Entradas: notas que el provider tiene pero no están en _entries
-    for (var i = 0; i < newNotes.length; i++) {
-      final note = newNotes[i];
+    for (final note in newNotes) {
       final alreadyVisible = _entries.any((e) => e.note.sound == note.sound);
       if (!alreadyVisible) {
         final ctrl = AnimationController(
@@ -117,7 +117,9 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> with TickerProv
           duration: const Duration(milliseconds: 350),
         );
         final entry = NoteEntry(note: note, enterCtrl: ctrl);
-        final insertIndex = i.clamp(0, _entries.length);
+        // Por sonido y no por posición: puede haber notas saliendo entre medias.
+        final next = _entries.indexWhere((e) => e.note.sound < note.sound);
+        final insertIndex = next == -1 ? _entries.length : next;
 
         setState(() => _entries.insert(insertIndex, entry));
 
@@ -203,7 +205,7 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> with TickerProv
       },
     );
     if (!mounted) return;
-    await (repeat ?? false ? _lesson.start(melody) : _lesson.stop());
+    repeat ?? false ? _lesson.start(melody) : _lesson.stop();
   }
 
   void _openSettings() {
@@ -211,12 +213,6 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> with TickerProv
     Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
     );
-  }
-
-  void _removeNote() {
-    if (_notesProvider.notes.isNotEmpty) {
-      _notesProvider.removeNote(_notesProvider.notes.length - 1);
-    }
   }
 
   // ─── Build ───────────────────────────────────────────────────────────────────
@@ -229,6 +225,8 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> with TickerProv
         !context.select<LessonProvider, bool>((l) => l.isActive);
     final width = MediaQuery.of(context).size.width;
     const double basePadding = 55.0;
+    // Con 14 notas las barras son más bajas y necesitan el espacio.
+    final double noteGap = notesProvider.range == NoteRange.eight ? 10 : 5;
 
     final notesList = List<Widget>.generate(_entries.length, (i) {
       final entry = _entries[i];
@@ -247,11 +245,10 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> with TickerProv
           child: IgnorePointer(
             ignoring: entry.isExiting,
             child: NoteButtonWrapper(
-              key: ValueKey('note_${entry.note.sound}_$i'),
               name: entry.note.name,
               sound: entry.note.sound,
               color: (_notesBySound[entry.note.sound] ?? entry.note).color,
-              padding: EdgeInsets.fromLTRB(0, 0, paddingRight, 10),
+              padding: EdgeInsets.fromLTRB(0, 0, paddingRight, noteGap),
             ),
           ),
         ),
@@ -290,7 +287,7 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> with TickerProv
                                     padding: const EdgeInsets.only(left: 15),
                                     child: CircleButton(
                                       iconData: Icons.remove,
-                                      onPress: canEditNotes ? _removeNote : null,
+                                      onPress: canEditNotes ? notesProvider.removeNote : null,
                                     ),
                                   ),
                                   Text(

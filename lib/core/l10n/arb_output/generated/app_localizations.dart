@@ -299,6 +299,12 @@ abstract class AppLocalizations {
   /// **'Note names'**
   String get note_names;
 
+  /// No description provided for @note_count.
+  ///
+  /// In en, this message translates to:
+  /// **'Number of notes'**
+  String get note_count;
+
   /// No description provided for @play_melody.
   ///
   /// In en, this message translates to:

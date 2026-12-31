@@ -115,6 +115,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get note_names => 'Nombres de las notas';
 
   @override
+  String get note_count => 'Número de notas';
+
+  @override
   String get play_melody => 'Tocar una melodía';
 
   @override

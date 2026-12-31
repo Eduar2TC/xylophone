@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:xylophone/core/constants/melodies.dart';
-import 'package:xylophone/core/constants/notes_constants.dart';
 import 'package:xylophone/core/helpers/note_player.dart';
 import 'package:xylophone/core/helpers/prefs_helper.dart';
 import 'package:xylophone/providers/notes_provider.dart';
@@ -26,7 +25,6 @@ class LessonProvider extends ChangeNotifier {
   int _step = 0;
   int _mistakes = 0;
   final Map<Melody, int> _bestStars = {};
-  int? _previousNoteCount;
 
   /// Melodía que se está practicando, o null.
   Melody? get melody => _melody;
@@ -72,24 +70,21 @@ class LessonProvider extends ChangeNotifier {
     await (await PrefsHelper.prefs).setInt(_bestStarsKey(melody), stars);
   }
 
-  Future<void> start(Melody melody) async {
+  void start(Melody melody) {
     _melody = melody;
     _step = 0;
     _mistakes = 0;
-    // Hacen falta todas las notas; al terminar se vuelve a las que había.
-    _previousNoteCount ??= _notes.notes.length;
     notifyListeners();
-    await _notes.setNoteCount(noteList.length);
+    // Hacen falta todas las notas; al terminar se vuelve a las que había.
+    _notes.setShowAll(true);
   }
 
-  Future<void> stop() async {
+  void stop() {
     if (_melody == null) return;
-    final noteCount = _previousNoteCount!;
     _melody = null;
     _step = 0;
-    _previousNoteCount = null;
     notifyListeners();
-    await _notes.setNoteCount(noteCount);
+    _notes.setShowAll(false);
   }
 
   void _onPlayed(NotePlayed event) {

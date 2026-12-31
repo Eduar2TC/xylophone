@@ -1,83 +1,99 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:xylophone/core/constants/notes_constants.dart';
 import 'package:xylophone/core/helpers/prefs_helper.dart';
 import 'package:xylophone/core/models/note_data.dart';
 
 class NotesProvider extends ChangeNotifier {
-  List<NoteData> notes = List<NoteData>.from(noteList);
+  static const _kNoteRange = 'note_range';
+
+  static String _colorKey(int sound) => 'note_color_sound_$sound';
+
+  NoteRange _range = NoteRange.eight;
+  int _visibleCount = NoteRange.eight.count;
+  bool _showAll = false;
+
+  /// Colores elegidos por el usuario, por sonido.
+  final Map<int, Color> _colors = {};
 
   NotesProvider() {
-    loadColors();
+    _loadFromPrefs();
   }
 
-  Future<void> loadColors() async {
-    for (int i = 0; i < notes.length; i++) {
-      final colorValue = (await PrefsHelper.prefs).getInt('note_color_$i');
-      if (colorValue != null) {
-        notes[i] = NoteData(
-          name: notes[i].name,
-          sound: notes[i].sound,
-          color: Color(colorValue),
-        );
-      }
+  NoteRange get range => _range;
+
+  /// Notas visibles, de la más aguda a la más grave.
+  List<NoteData> get notes => [
+        for (final note
+            in _range.notes.take(_showAll ? _range.count : _visibleCount))
+          note.withColor(_colors[note.sound] ?? note.color),
+      ];
+
+  Future<void> _loadFromPrefs() async {
+    final prefs = await PrefsHelper.prefs;
+    await _migrateColors(prefs);
+    for (final note in noteList) {
+      final color = prefs.getInt(_colorKey(note.sound));
+      if (color != null) _colors[note.sound] = Color(color);
     }
+    _range = NoteRange.values.asNameMap()[prefs.getString(_kNoteRange)] ??
+        NoteRange.eight;
+    _visibleCount = _range.count;
     notifyListeners();
   }
 
-  Future<void> removeNote(int index) async {
-    if (index < 0 || index >= notes.length) return;
-    notes.removeAt(index);
+  /// Antes los colores se guardaban por posición, de la nota 8 a la 1.
+  Future<void> _migrateColors(SharedPreferences prefs) async {
+    for (int i = 0; i < 8; i++) {
+      final oldKey = 'note_color_$i';
+      final color = prefs.getInt(oldKey);
+      if (color == null) continue;
+      await prefs.setInt(_colorKey(8 - i), color);
+      await prefs.remove(oldKey);
+    }
+  }
+
+  /// Cambia cuántas notas tiene el xilófono y las muestra todas.
+  Future<void> setRange(NoteRange range) async {
+    _range = range;
+    _visibleCount = range.count;
+    notifyListeners();
+    await (await PrefsHelper.prefs).setString(_kNoteRange, range.name);
+  }
+
+  /// Quita la nota más grave de las visibles.
+  void removeNote() {
+    if (_visibleCount == 0) return;
+    _visibleCount--;
     notifyListeners();
   }
 
-  Future<void> addNote() async {
-    if (notes.length < noteList.length) {
-      final nextNote = noteList[notes.length];
-      final noteIndex = notes.length;
-      
-      Color noteColor = nextNote.color;
-      final colorValue = (await PrefsHelper.prefs).getInt('note_color_$noteIndex');
-      if (colorValue != null) {
-        noteColor = Color(colorValue);
-      }
-      
-      notes.add(NoteData(
-        name: nextNote.name,
-        sound: nextNote.sound,
-        color: noteColor,
-      ));
-      notifyListeners();
-    }
+  void addNote() {
+    if (_visibleCount == _range.count) return;
+    _visibleCount++;
+    notifyListeners();
   }
 
-  /// Añade o quita notas del final hasta que haya [count].
-  Future<void> setNoteCount(int count) async {
-    while (notes.length < count && notes.length < noteList.length) {
-      await addNote();
-    }
-    while (notes.length > count) {
-      await removeNote(notes.length - 1);
-    }
+  /// Muestra todas las notas sin olvidar cuáles había quitado el usuario.
+  void setShowAll(bool showAll) {
+    if (_showAll == showAll) return;
+    _showAll = showAll;
+    notifyListeners();
   }
 
   /// Restaura los colores originales sin cambiar qué notas están visibles.
   Future<void> resetColors() async {
-    final defaults = {for (final note in noteList) note.sound: note};
-    notes = [for (final note in notes) defaults[note.sound]!];
+    _colors.clear();
     notifyListeners();
-
     final prefs = await PrefsHelper.prefs;
-    for (int i = 0; i < noteList.length; i++) {
-      await prefs.remove('note_color_$i');
+    for (final note in noteList) {
+      await prefs.remove(_colorKey(note.sound));
     }
   }
 
-  Future<void> updateNoteColor(int index, Color color) async {
-    if (index < 0 || index >= notes.length) return;
-    if (index >= 0 && index < notes.length) {
-      notes[index] = NoteData(name: notes[index].name, sound: notes[index].sound, color: color);
-    }
-    (await PrefsHelper.prefs).setInt('note_color_$index', color.toARGB32());
+  Future<void> updateNoteColor(int sound, Color color) async {
+    _colors[sound] = color;
     notifyListeners();
+    await (await PrefsHelper.prefs).setInt(_colorKey(sound), color.toARGB32());
   }
 }

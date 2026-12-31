@@ -29,6 +29,8 @@ class NoteButton extends StatefulWidget {
 }
 
 class _NoteButtonState extends State<NoteButton> {
+  static const double _lowBarHeight = 32;
+
   AnimationController? _shakeController;
 
   late final NotePlayer _notePlayer;
@@ -110,45 +112,54 @@ class _NoteButtonState extends State<NoteButton> {
         selected: isLessonTarget,
         excludeSemantics: true,
         onTap: () => _notePlayer.play(widget.sound),
-        child: TextButton(
-          style: TextButton.styleFrom(
-            elevation: 10,
-            backgroundColor: widget.color,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(50),
-            ),
-          ),
-          onPressed: null, // Los toques los gestiona NoteBoard
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Flexible(
-                // Reduce el nombre si la nota es muy baja o muy estrecha.
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: RotatedBox(
-                    quarterTurns: 3,
-                    child: Text(
-                      label,
-                      style: TextStyle(
-                        fontSize: 30,
-                        color: Theme.of(context).textTheme.bodyLarge?.color,
-                        fontWeight: FontWeight.bold,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            // En barras muy bajas el nombre girado no se podría leer.
+            final isLow = constraints.maxHeight < _lowBarHeight;
+            return TextButton(
+              style: TextButton.styleFrom(
+                padding: isLow
+                    ? const EdgeInsets.symmetric(horizontal: 12, vertical: 2)
+                    : null,
+                elevation: 10,
+                backgroundColor: widget.color,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(50),
+                ),
+              ),
+              onPressed: null, // Los toques los gestiona NoteBoard
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Flexible(
+                    // Reduce el nombre si la nota es muy baja o muy estrecha.
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: RotatedBox(
+                        quarterTurns: isLow ? 0 : 3,
+                        child: Text(
+                          label,
+                          style: TextStyle(
+                            fontSize: 30,
+                            color: Theme.of(context).textTheme.bodyLarge?.color,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
+                  Container(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Theme.of(context).colorScheme.secondary,
+                    ),
+                    width: 25,
+                    height: 25,
+                  ),
+                ],
               ),
-              Container(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Theme.of(context).colorScheme.secondary,
-                ),
-                width: 25,
-                height: 25,
-              ),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );
