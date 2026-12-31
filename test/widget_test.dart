@@ -158,7 +158,7 @@ void main() {
       (tester) async {
     await pumpApp(tester, prefs: {
       'note_range': 'thirteen',
-      MelodiesHint.seenKey: true,
+      MelodiesHint.timesKey: MelodiesHint.maxTimes,
     });
     final top = tester.getCenter(notes.first);
     final bottom = Offset(top.dx, tester.getCenter(notes.last).dy);
@@ -587,47 +587,66 @@ void main() {
       }
     }
 
-    testWidgets('sale una sola vez, después de unas cuantas notas',
+    Future<int?> savedTimes() async =>
+        (await SharedPreferences.getInstance()).getInt(MelodiesHint.timesKey);
+
+    testWidgets('sale en la primera pausa después de unas notas',
         (tester) async {
       await pumpApp(tester);
       await playNotes(tester, MelodiesHint.notesBefore - 1);
+      await tester.pump(MelodiesHint.pause);
       expect(hint, findsNothing);
-      await playNotes(tester, 1);
+
+      // Mientras se sigue tocando no aparece.
+      await playNotes(tester, 40);
+      expect(hint, findsNothing);
+      await tester.pump(MelodiesHint.pause);
+      await tester.pump();
       expect(hint, findsOneWidget);
+      expect(await savedTimes(), 1);
 
       await tester.pump(MelodiesHint.duration);
       await tester.pumpAndSettle();
       expect(hint, findsNothing);
+
+      // Solo una vez cada vez que se abre la app.
       await playNotes(tester, MelodiesHint.notesBefore);
+      await tester.pump(MelodiesHint.pause);
+      await tester.pumpAndSettle();
       expect(hint, findsNothing);
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getBool(MelodiesHint.seenKey), isTrue);
+    });
+
+    testWidgets('deja de salir tras varias veces', (tester) async {
+      await pumpApp(tester,
+          prefs: {MelodiesHint.timesKey: MelodiesHint.maxTimes});
+      await playNotes(tester, MelodiesHint.notesBefore);
+      await tester.pump(MelodiesHint.pause);
+      await tester.pump();
+      expect(hint, findsNothing);
       await tester.pumpAndSettle();
     });
 
-    testWidgets('no sale si ya se vio', (tester) async {
-      await pumpApp(tester, prefs: {MelodiesHint.seenKey: true});
-      await playNotes(tester, MelodiesHint.notesBefore);
-      expect(hint, findsNothing);
-      await tester.pumpAndSettle();
-    });
-
-    testWidgets('desaparece al tocar el botón', (tester) async {
+    testWidgets('desaparece para siempre al tocar el botón', (tester) async {
       await pumpApp(tester);
       await playNotes(tester, MelodiesHint.notesBefore);
+      await tester.pump(MelodiesHint.pause);
+      await tester.pump();
       await tester.tap(find.byIcon(Icons.queue_music));
       await tester.pumpAndSettle();
       expect(hint, findsNothing);
       expect(find.text('Follow the light'), findsOneWidget);
+      expect(await savedTimes(), MelodiesHint.maxTimes);
     });
 
-    testWidgets('no sale si ya se abrió el menú', (tester) async {
+    testWidgets('no sale si ya se usó el botón', (tester) async {
       await pumpApp(tester);
       await tester.tap(find.byIcon(Icons.queue_music));
       await tester.pumpAndSettle();
       await tester.tapAt(const Offset(5, 5));
       await tester.pumpAndSettle();
       await playNotes(tester, MelodiesHint.notesBefore);
+      await tester.pump(MelodiesHint.pause);
+      await tester.pump();
       expect(hint, findsNothing);
       await tester.pumpAndSettle();
     });
@@ -650,6 +669,8 @@ void main() {
           await tester.tap(bars.last);
           await tester.pump(const Duration(milliseconds: 50));
         }
+        await tester.pump(MelodiesHint.pause);
+        await tester.pump();
         final bubble = tester.getRect(find.ancestor(
           of: find.text('Aprende canciones y juega'),
           matching: find.byType(FadeTransition),
