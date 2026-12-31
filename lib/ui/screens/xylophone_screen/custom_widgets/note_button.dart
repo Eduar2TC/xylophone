@@ -6,6 +6,7 @@ import 'package:xylophone/core/helpers/note_player.dart';
 import 'package:xylophone/providers/animation_settings_provider.dart';
 import 'package:xylophone/providers/lesson_provider.dart';
 import 'package:xylophone/providers/note_naming_provider.dart';
+import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/bars_entrance.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/falling_notes_lane.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/lesson_highlight.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/note_board.dart';
@@ -16,12 +17,14 @@ class NoteButton extends StatefulWidget {
   final Color color;
   final int sound;
   final String name;
+  final BarsEntrance entrance;
 
   const NoteButton({
     super.key,
     required this.color,
     required this.sound,
     required this.name,
+    required this.entrance,
   });
 
   @override
@@ -49,10 +52,22 @@ class _NoteButtonState extends State<NoteButton>
     _playedSubscription = _notePlayer.played
         .where((event) => event.sound == widget.sound)
         .listen(_onPlayed);
+    if (!widget.entrance.isCompleted) {
+      widget.entrance.addListener(_onEntrance);
+    }
+  }
+
+  /// Vibra al llegar a su sitio, como si la hubieran golpeado.
+  void _onEntrance() {
+    if (!widget.entrance.hasArrived(widget.sound)) return;
+    widget.entrance.removeListener(_onEntrance);
+    final settings = context.read<AnimationSettingsProvider>();
+    if (settings.vibrationAnimationEnabled) _vibration.strike();
   }
 
   @override
   void dispose() {
+    widget.entrance.removeListener(_onEntrance);
     _playedSubscription.cancel();
     _vibration.dispose();
     super.dispose();
@@ -148,9 +163,13 @@ class _NoteButtonState extends State<NoteButton>
         excludeSemantics: true,
         onTap: () => _notePlayer.play(widget.sound),
         // Ya construidas, para que cambiar de altura no las reconstruya.
-        child: LayoutBuilder(
-          builder: (_, constraints) =>
-              constraints.maxHeight < _lowBarHeight ? lowBar : bar,
+        child: GrowingBar(
+          entrance: widget.entrance,
+          sound: widget.sound,
+          child: LayoutBuilder(
+            builder: (_, constraints) =>
+                constraints.maxHeight < _lowBarHeight ? lowBar : bar,
+          ),
         ),
       ),
     );

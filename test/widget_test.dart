@@ -138,6 +138,32 @@ void main() {
     expect(notes, findsNWidgets(5));
   });
 
+  for (final range in NoteRange.values) {
+    testWidgets('las ${range.count} notas se pueden tocar mientras entran',
+        (tester) async {
+      await pumpApp(tester, prefs: {'note_range': range.name});
+      final positions = [
+        for (int i = 0; i < range.count; i++) tester.getCenter(notes.at(i)),
+      ];
+      // Vuelve a montar la app para repetir la entrada.
+      final app = tester.widget(find.byType(MultiProvider).first);
+      await tester.pumpWidget(KeyedSubtree(key: UniqueKey(), child: app));
+      await tester.pump(const Duration(milliseconds: 20));
+
+      final played = <int>[];
+      final subscription = read<NotePlayer>(tester)
+          .played
+          .listen((event) => played.add(event.sound));
+      addTearDown(subscription.cancel);
+      for (final position in positions) {
+        await tester.tapAt(position);
+      }
+      expect(played, [for (int i = range.count; i >= 1; i--) i]);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('la nota musical flotante no captura los toques', (tester) async {
     await pumpApp(tester);
     final position = tester.getCenter(notes.at(3));

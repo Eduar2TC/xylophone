@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:xylophone/core/constants/notes_constants.dart';
 import 'package:xylophone/core/models/note_data.dart';
+import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/bars_entrance.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/note_button.dart';
 
 /// Barras del xilófono, con la más grave abajo.
@@ -27,11 +28,8 @@ class NoteBars extends StatefulWidget {
 class _NoteBarsState extends State<NoteBars> with TickerProviderStateMixin {
   static const Duration _rangeDuration = Duration(milliseconds: 450);
 
-  /// Entrada escalonada al abrir la app.
-  late final AnimationController _enterCtrl = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 700),
-  );
+  late final BarsEntrance _entrance =
+      BarsEntrance(vsync: this, count: widget.range.count);
 
   /// Cuántas barras caben en pantalla. Durante la transición es fraccionario.
   late final AnimationController _count = AnimationController(
@@ -51,14 +49,21 @@ class _NoteBarsState extends State<NoteBars> with TickerProviderStateMixin {
 
   List<NoteButton> _buildButtons() => [
         for (final note in widget.notes)
-          NoteButton(name: note.name, sound: note.sound, color: note.color),
+          NoteButton(
+            name: note.name,
+            sound: note.sound,
+            color: note.color,
+            entrance: _entrance,
+          ),
       ];
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _enterCtrl.forward();
+      if (!mounted) return;
+      // Al terminar deja de hacer falta el recorte.
+      _entrance.start().whenComplete(() => setState(() {}));
     });
   }
 
@@ -68,8 +73,9 @@ class _NoteBarsState extends State<NoteBars> with TickerProviderStateMixin {
     if (!listEquals(oldWidget.notes, widget.notes)) _buttons = _buildButtons();
     if (oldWidget.range == widget.range) return;
     final target = widget.range.count.toDouble();
-    if (!_enterCtrl.isCompleted) {
+    if (!_entrance.isCompleted) {
       // El rango guardado llega justo al abrir la app: no es un cambio.
+      _entrance.count = widget.range.count;
       _count.value = target;
       _highestVisible = widget.range.count;
       return;
@@ -94,42 +100,20 @@ class _NoteBarsState extends State<NoteBars> with TickerProviderStateMixin {
 
   @override
   void dispose() {
-    _enterCtrl.dispose();
+    _entrance.dispose();
     _count.dispose();
     super.dispose();
-  }
-
-  /// Aparición de la barra, una detrás de otra de arriba abajo.
-  Widget _entrance(int sound, Widget child) {
-    final count = widget.range.count;
-    final order = math.max(0, count - sound);
-    final enter = _enterCtrl.drive(
-      CurveTween(
-        curve: Interval(order / count, (order + 1) / count,
-            curve: Curves.easeOut),
-      ),
-    );
-    return FadeTransition(
-      opacity: enter,
-      child: SlideTransition(
-        position: enter.drive(
-          Tween(begin: const Offset(0.08, 0), end: Offset.zero),
-        ),
-        child: ScaleTransition(
-          scale: enter
-              .drive(CurveTween(curve: Curves.elasticOut))
-              .drive(Tween(begin: 0.96, end: 1)),
-          child: child,
-        ),
-      ),
-    );
   }
 
   @override
   Widget build(BuildContext context) {
     return ClipRect(
-      // Solo hace falta mientras las barras cruzan el borde superior.
-      clipBehavior: _isChanging ? Clip.hardEdge : Clip.none,
+      // Solo hace falta mientras las barras salen del lateral o cruzan el borde
+      // superior.
+      clipBehavior: _isChanging || !_entrance.isCompleted
+          ? Clip.hardEdge
+          : Clip.none,
+      clipper: const _BarsClipper(),
       child: CustomMultiChildLayout(
         delegate: _BarsLayout(
           count: _count,
@@ -145,7 +129,7 @@ class _NoteBarsState extends State<NoteBars> with TickerProviderStateMixin {
                 // Una nota que está saliendo ya no se puede tocar.
                 child: IgnorePointer(
                   ignoring: button.sound > widget.range.count,
-                  child: _entrance(button.sound, button),
+                  child: button,
                 ),
               ),
             ),
@@ -153,6 +137,17 @@ class _NoteBarsState extends State<NoteBars> with TickerProviderStateMixin {
       ),
     );
   }
+}
+
+/// Deja sitio a la derecha: al entrar, las barras se pasan un poco de largo.
+class _BarsClipper extends CustomClipper<Rect> {
+  const _BarsClipper();
+
+  @override
+  Rect getClip(Size size) => Rect.fromLTRB(0, 0, size.width * 1.1, size.height);
+
+  @override
+  bool shouldReclip(_BarsClipper oldClipper) => false;
 }
 
 /// Coloca las barras según [count]. Al animarlo solo se repite el layout, sin
