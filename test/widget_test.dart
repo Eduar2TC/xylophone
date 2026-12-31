@@ -828,7 +828,7 @@ void main() {
   }
 
   group('número de notas', () {
-    const fourteen = {'note_range': 'fourteen'};
+    const thirteen = {'note_range': 'thirteen'};
 
     /// Sonidos en pantalla, de arriba abajo.
     List<int> visibleSounds(WidgetTester tester) => [
@@ -837,7 +837,7 @@ void main() {
     List<int> down(int from, [int to = 1]) =>
         [for (int i = from; i >= to; i--) i];
 
-    testWidgets('+ y - cambian entre 5, 8 y 14 y se guarda', (tester) async {
+    testWidgets('+ y - cambian entre 5, 8 y 13 y se guarda', (tester) async {
       await pumpApp(tester);
       Future<void> press(Finder button, int count) async {
         await tester.tap(button);
@@ -851,10 +851,10 @@ void main() {
           .enabled;
 
       expect(visibleSounds(tester), down(8));
-      await press(add, 14);
+      await press(add, 13);
       expect(isEnabled(add), isFalse);
-      expect((await PrefsHelper.prefs).getString('note_range'), 'fourteen');
-      await press(add, 14);
+      expect((await PrefsHelper.prefs).getString('note_range'), 'thirteen');
+      await press(add, 13);
       await press(remove, 8);
       expect(isEnabled(add) && isEnabled(remove), isTrue);
       await press(remove, 5);
@@ -885,14 +885,19 @@ void main() {
       expect(tester.state(lowest), same(state));
     });
 
+    testWidgets('quien tenía 14 notas pasa a 13', (tester) async {
+      await pumpApp(tester, prefs: {'note_range': 'fourteen'});
+      expect(visibleSounds(tester), down(13));
+    });
+
     testWidgets('mantiene el orden al cambiar deprisa', (tester) async {
-      await pumpApp(tester, prefs: fourteen);
+      await pumpApp(tester, prefs: thirteen);
       for (final button in [remove, remove, add, add, remove, add]) {
         await tester.tap(button);
         await tester.pump(const Duration(milliseconds: 60));
       }
       await tester.pumpAndSettle();
-      expect(visibleSounds(tester), down(14));
+      expect(visibleSounds(tester), down(13));
     });
 
     testWidgets('escuchar una melodía también amplía el xilófono',
@@ -908,7 +913,7 @@ void main() {
 
     testWidgets('conserva los colores guardados por posición', (tester) async {
       final color = Colors.black.toARGB32();
-      await pumpApp(tester, prefs: {...fourteen, 'note_color_7': color});
+      await pumpApp(tester, prefs: {...thirteen, 'note_color_7': color});
       Color colorOf(int sound) => tester
           .widgetList<NoteButton>(notes)
           .firstWhere((n) => n.sound == sound)
@@ -921,7 +926,7 @@ void main() {
     });
 
     for (final (range, size) in [
-      for (final range in [NoteRange.five, NoteRange.fourteen])
+      for (final range in [NoteRange.five, NoteRange.thirteen])
         for (final size in const [Size(360, 640), Size(640, 360)]) (range, size),
     ]) {
       testWidgets('las ${range.count} notas caben y se tocan en $size', (tester) async {
@@ -977,7 +982,7 @@ void main() {
     }) async {
       final game = read<FallingNotesProvider>(tester);
       final schedule = [
-        for (final range in NoteRange.fourteen.notes) ...game.notesFor(range.sound),
+        for (final range in NoteRange.thirteen.notes) ...game.notesFor(range.sound),
       ]..sort((a, b) => a.due.compareTo(b.due));
       for (final note in schedule.skip(skip)) {
         await advanceTo(tester, note.due + offset);
@@ -1101,9 +1106,9 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('funciona con 14 notas en horizontal', (tester) async {
+    testWidgets('funciona con 13 notas en horizontal', (tester) async {
       setScreenSize(tester, const Size(640, 360));
-      await pumpApp(tester, prefs: {'note_range': 'fourteen'});
+      await pumpApp(tester, prefs: {'note_range': 'thirteen'});
       final game = await startGame(tester);
       await playAll(tester);
       expect(game.stars, 3);

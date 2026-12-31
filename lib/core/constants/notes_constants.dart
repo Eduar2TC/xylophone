@@ -4,7 +4,6 @@ import 'package:xylophone/core/models/note_data.dart';
 /// Todas las notas, de la más aguda a la más grave. Las de la segunda octava
 /// repiten el color de la misma nota en la primera.
 const List<NoteData> noteList = [
-  NoteData(name: 'B', sound: 14, color: Color(0xFFdfcd6c)),
   NoteData(name: 'A', sound: 13, color: Color(0xFFe86b6a)),
   NoteData(name: 'G', sound: 12, color: Color(0xFF57bcac)),
   NoteData(name: 'F', sound: 11, color: Color(0xffa560c7)),
@@ -24,7 +23,9 @@ const List<NoteData> noteList = [
 enum NoteRange {
   five(5),
   eight(8),
-  fourteen(14);
+
+  /// De Do a La, como los xilófonos escolares Orff.
+  thirteen(13);
 
   const NoteRange(this.count);
 

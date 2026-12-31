@@ -170,10 +170,10 @@ class _BarsLayout extends MultiChildLayoutDelegate {
   final Animation<double> count;
   final double screenWidth;
 
-  /// Con 14 notas las barras son más bajas y necesitan el espacio.
+  /// Con 13 notas las barras son más bajas y necesitan el espacio.
   double get _gap {
     final small = NoteRange.eight.count;
-    final t = (count.value - small) / (NoteRange.fourteen.count - small);
+    final t = (count.value - small) / (NoteRange.thirteen.count - small);
     return lerpDouble(10, 5, t.clamp(0, 1))!;
   }
 

@@ -46,8 +46,11 @@ class NotesProvider extends ChangeNotifier {
       final color = prefs.getInt(_colorKey(note.sound));
       if (color != null) _colors[note.sound] = Color(color);
     }
-    _range = NoteRange.values.asNameMap()[prefs.getString(_kNoteRange)] ??
-        NoteRange.eight;
+    _range = switch (prefs.getString(_kNoteRange)) {
+      // El rango grande tuvo antes 14 notas.
+      'fourteen' => NoteRange.thirteen,
+      final saved => NoteRange.values.asNameMap()[saved] ?? NoteRange.eight,
+    };
     notifyListeners();
   }
 
