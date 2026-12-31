@@ -311,12 +311,6 @@ abstract class AppLocalizations {
   /// **'Play a melody'**
   String get play_melody;
 
-  /// No description provided for @melodies_hint.
-  ///
-  /// In en, this message translates to:
-  /// **'Learn songs and play'**
-  String get melodies_hint;
-
   /// No description provided for @stop_melody.
   ///
   /// In en, this message translates to:

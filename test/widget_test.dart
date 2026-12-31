@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -23,7 +22,6 @@ import 'package:xylophone/providers/note_naming_provider.dart';
 import 'package:xylophone/providers/notes_provider.dart';
 import 'package:xylophone/providers/theme_provider.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/lesson_highlight.dart';
-import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/melodies_hint.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/note_button.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/star_rating.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/widget_effects/bar_vibration.dart';
@@ -156,10 +154,7 @@ void main() {
 
   testWidgets('arrastrar varios dedos no acumula letras ni reconstruye widgets',
       (tester) async {
-    await pumpApp(tester, prefs: {
-      'note_range': 'thirteen',
-      MelodiesHint.timesKey: MelodiesHint.maxTimes,
-    });
+    await pumpApp(tester, prefs: {'note_range': 'thirteen'});
     final top = tester.getCenter(notes.first);
     final bottom = Offset(top.dx, tester.getCenter(notes.last).dy);
     final fingers = [for (int i = 0; i < 5; i++) await tester.startGesture(top)];
@@ -573,114 +568,6 @@ void main() {
             expect(button.overlaps(tester.getRect(find.descendant(of: notes.at(i), matching: find.byType(VibratingBar)))), isFalse);
           }
         }
-      });
-    }
-  });
-
-  group('pista del botón de melodías', () {
-    final hint = find.text('Learn songs and play');
-
-    Future<void> playNotes(WidgetTester tester, int count) async {
-      for (int i = 0; i < count; i++) {
-        await tester.tap(notes.at(i % 8));
-        await tester.pump(const Duration(milliseconds: 50));
-      }
-    }
-
-    Future<int?> savedTimes() async =>
-        (await SharedPreferences.getInstance()).getInt(MelodiesHint.timesKey);
-
-    testWidgets('sale en la primera pausa después de unas notas',
-        (tester) async {
-      await pumpApp(tester);
-      await playNotes(tester, MelodiesHint.notesBefore - 1);
-      await tester.pump(MelodiesHint.pause);
-      expect(hint, findsNothing);
-
-      // Mientras se sigue tocando no aparece.
-      await playNotes(tester, 40);
-      expect(hint, findsNothing);
-      await tester.pump(MelodiesHint.pause);
-      await tester.pump();
-      expect(hint, findsOneWidget);
-      expect(await savedTimes(), 1);
-
-      await tester.pump(MelodiesHint.duration);
-      await tester.pumpAndSettle();
-      expect(hint, findsNothing);
-
-      // Solo una vez cada vez que se abre la app.
-      await playNotes(tester, MelodiesHint.notesBefore);
-      await tester.pump(MelodiesHint.pause);
-      await tester.pumpAndSettle();
-      expect(hint, findsNothing);
-    });
-
-    testWidgets('deja de salir tras varias veces', (tester) async {
-      await pumpApp(tester,
-          prefs: {MelodiesHint.timesKey: MelodiesHint.maxTimes});
-      await playNotes(tester, MelodiesHint.notesBefore);
-      await tester.pump(MelodiesHint.pause);
-      await tester.pump();
-      expect(hint, findsNothing);
-      await tester.pumpAndSettle();
-    });
-
-    testWidgets('desaparece para siempre al tocar el botón', (tester) async {
-      await pumpApp(tester);
-      await playNotes(tester, MelodiesHint.notesBefore);
-      await tester.pump(MelodiesHint.pause);
-      await tester.pump();
-      await tester.tap(find.byIcon(Icons.queue_music));
-      await tester.pumpAndSettle();
-      expect(hint, findsNothing);
-      expect(find.text('Follow the light'), findsOneWidget);
-      expect(await savedTimes(), MelodiesHint.maxTimes);
-    });
-
-    testWidgets('no sale si ya se usó el botón', (tester) async {
-      await pumpApp(tester);
-      await tester.tap(find.byIcon(Icons.queue_music));
-      await tester.pumpAndSettle();
-      await tester.tapAt(const Offset(5, 5));
-      await tester.pumpAndSettle();
-      await playNotes(tester, MelodiesHint.notesBefore);
-      await tester.pump(MelodiesHint.pause);
-      await tester.pump();
-      expect(hint, findsNothing);
-      await tester.pumpAndSettle();
-    });
-
-    // Con la letra de verdad, para que la pista tenga su tamaño real.
-    setUpAll(() => (FontLoader('Saira')
-          ..addFont(rootBundle.load('assets/fonts/Saira-Bold.ttf')))
-        .load());
-
-    for (final (range, size) in [
-      for (final range in NoteRange.values)
-        for (final size in const [Size(360, 640), Size(640, 360)]) (range, size),
-    ]) {
-      testWidgets('no tapa las ${range.count} notas en $size', (tester) async {
-        setScreenSize(tester, size);
-        await pumpApp(tester,
-            prefs: {'note_range': range.name, 'selected_locale': 'es'});
-        final bars = find.byType(VibratingBar);
-        for (int i = 0; i < MelodiesHint.notesBefore; i++) {
-          await tester.tap(bars.last);
-          await tester.pump(const Duration(milliseconds: 50));
-        }
-        await tester.pump(MelodiesHint.pause);
-        await tester.pump();
-        final bubble = tester.getRect(find.ancestor(
-          of: find.text('Aprende canciones y juega'),
-          matching: find.byType(FadeTransition),
-        ).first);
-        expect(tester.takeException(), isNull);
-        for (int i = 0; i < range.count; i++) {
-          expect(bubble.overlaps(tester.getRect(bars.at(i))), isFalse,
-              reason: 'barra $i: ${tester.getRect(bars.at(i))}, $bubble');
-        }
-        await tester.pumpAndSettle();
       });
     }
   });
