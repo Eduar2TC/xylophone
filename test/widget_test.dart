@@ -914,7 +914,7 @@ void main() {
     Future<void> advanceTo(WidgetTester tester, Duration target) async {
       final game = read<FallingNotesProvider>(tester);
       while (!game.isCompleted && game.elapsed.value < target) {
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(const Duration(milliseconds: 40));
       }
     }
 
@@ -997,6 +997,33 @@ void main() {
       await playAll(tester);
       expect(game.mistakes, Melody.cucaracha.notes.length);
       expect(game.stars, 0);
+    });
+
+    testWidgets('avisa en la barra de cada acierto y cada fallo',
+        (tester) async {
+      await pumpApp(tester);
+      final game = await startGame(tester);
+      final first = game.notesFor(1).first;
+
+      // Demasiado pronto: fallo, y el aviso desaparece solo.
+      await tester.tap(noteFor(1));
+      expect(game.feedbackFor(1)?.isHit, isFalse);
+      expect(game.feedbackFor(4), isNull);
+      await advanceTo(tester,
+          game.elapsed.value + FallingNotesProvider.feedbackDuration);
+      expect(game.feedbackFor(1), isNull);
+
+      await advanceTo(tester, first.due);
+      await tester.tap(noteFor(1));
+      expect(game.feedbackFor(1)?.isHit, isTrue);
+
+      // Dejar pasar una nota también es un fallo.
+      final missed = game.notesFor(4).first;
+      await advanceTo(tester,
+          missed.due + FallingNotesProvider.tolerance + const Duration(milliseconds: 20));
+      expect(game.feedbackFor(4)?.isHit, isFalse);
+      game.stop();
+      await tester.pumpAndSettle();
     });
 
     testWidgets('sin tocar nada no da estrellas ni felicita', (tester) async {

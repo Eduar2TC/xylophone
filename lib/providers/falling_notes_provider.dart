@@ -19,6 +19,9 @@ class FallingNote {
   bool isResolved = false;
 }
 
+/// Último resultado de una barra: si se acertó y en qué instante.
+typedef NoteFeedback = ({bool isHit, Duration at});
+
 /// Modo "Notas que caen": las notas de una melodía bajan por su barra y hay
 /// que tocarlas cuando llegan al círculo.
 class FallingNotesProvider extends ChangeNotifier {
@@ -33,6 +36,9 @@ class FallingNotesProvider extends ChangeNotifier {
   /// Margen para acertar, antes y después del momento exacto.
   static const Duration tolerance = Duration(milliseconds: 250);
 
+  /// Lo que dura en pantalla el aviso de acierto o fallo.
+  static const Duration feedbackDuration = Duration(milliseconds: 500);
+
   /// Las melodías van más despacio que al escucharlas.
   static const double _tempo = 0.6;
 
@@ -44,6 +50,7 @@ class FallingNotesProvider extends ChangeNotifier {
 
   Melody? _melody;
   List<FallingNote> _falling = const [];
+  final Map<int, NoteFeedback> _feedback = {};
   int _missed = 0;
   int _extraTaps = 0;
   bool _isCompleted = false;
@@ -58,6 +65,18 @@ class FallingNotesProvider extends ChangeNotifier {
 
   Iterable<FallingNote> notesFor(int sound) =>
       _falling.where((note) => note.sound == sound);
+
+  /// Aviso que debe mostrar la barra de [sound], o null si no hay ninguno.
+  NoteFeedback? feedbackFor(int sound) {
+    final feedback = _feedback[sound];
+    if (feedback == null) return null;
+    return _elapsed.value - feedback.at < feedbackDuration ? feedback : null;
+  }
+
+  bool get _allResolved => _falling.every((note) => note.isResolved);
+
+  void _showFeedback(int sound, {required bool isHit}) =>
+      _feedback[sound] = (isHit: isHit, at: _elapsed.value);
 
   /// Un toque a destiempo suele ser también una nota perdida: se cuenta una vez.
   int get mistakes => math.max(_missed, _extraTaps);
@@ -80,6 +99,7 @@ class FallingNotesProvider extends ChangeNotifier {
     _missed = 0;
     _extraTaps = 0;
     _isCompleted = false;
+    _feedback.clear();
     _elapsed.value = Duration.zero;
 
     _falling = [];
@@ -104,14 +124,20 @@ class FallingNotesProvider extends ChangeNotifier {
   }
 
   void _onTick(Duration elapsed) {
-    _elapsed.value = elapsed;
     for (final note in _falling) {
       if (!note.isResolved && elapsed > note.due + tolerance) {
         note.isResolved = true;
         _missed++;
+        _feedback[note.sound] = (isHit: false, at: elapsed);
       }
     }
-    if (_falling.every((note) => note.isResolved)) _complete();
+    // Al final, para que el fotograma ya incluya los avisos nuevos.
+    _elapsed.value = elapsed;
+    // El resultado espera a que se vea el último aviso.
+    if (_allResolved &&
+        _falling.every((note) => feedbackFor(note.sound) == null)) {
+      _complete();
+    }
   }
 
   void _complete() {
@@ -122,7 +148,7 @@ class FallingNotesProvider extends ChangeNotifier {
   }
 
   void _onPlayed(NotePlayed event) {
-    if (_melody == null || _isCompleted) return;
+    if (_melody == null || _allResolved) return;
     FallingNote? closest;
     var closestDistance = tolerance;
     for (final note in notesFor(event.sound)) {
@@ -134,9 +160,11 @@ class FallingNotesProvider extends ChangeNotifier {
     }
     if (closest != null) {
       closest.isResolved = true;
+      _showFeedback(event.sound, isHit: true);
     } else if (!event.dragged) {
       // Las notas rozadas al deslizar no cuentan como fallo.
       _extraTaps++;
+      _showFeedback(event.sound, isHit: false);
     }
   }
 

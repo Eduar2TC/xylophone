@@ -5,7 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:xylophone/providers/falling_notes_provider.dart';
 
-/// Dibuja sobre una barra las notas que caen hacia su círculo.
+/// Dibuja sobre una barra las notas que caen hacia su círculo y avisa de si se
+/// acertaron.
 class FallingNotesLane extends StatelessWidget {
   const FallingNotesLane({
     super.key,
@@ -58,6 +59,8 @@ class _LanePainter extends CustomPainter {
         super(repaint: game.elapsed);
 
   static const double _maxRadius = 13;
+  static const Color _hitColor = Color(0xff2e7d32);
+  static const Color _missColor = Color(0xffb00020);
 
   final FallingNotesProvider game;
   final ValueListenable<Duration> elapsed;
@@ -71,6 +74,26 @@ class _LanePainter extends CustomPainter {
     if (radius <= 0) return;
     final y = size.height / 2;
     final targetX = size.width - targetInset;
+    final feedback = game.feedbackFor(sound);
+    // De 1, recién mostrado, a 0.
+    final strength = feedback == null
+        ? 0.0
+        : 1 -
+            (elapsed.value - feedback.at).inMicroseconds /
+                FallingNotesProvider.feedbackDuration.inMicroseconds;
+
+    if (feedback != null) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Offset.zero & size,
+          Radius.circular(math.min(50, size.height / 2)),
+        ),
+        Paint()
+          ..color = feedback.isHit
+              ? Colors.white.withValues(alpha: 0.6 * strength)
+              : _missColor.withValues(alpha: 0.9 * strength),
+      );
+    }
 
     canvas.drawCircle(
       Offset(targetX, y),
@@ -111,6 +134,49 @@ class _LanePainter extends CustomPainter {
           ..color = Colors.black.withValues(alpha: opacity * 0.75),
       );
     }
+
+    if (feedback != null) {
+      _paintBadge(
+        canvas,
+        Offset(targetX, y),
+        radius + 2,
+        isHit: feedback.isHit,
+        // Se ve entero la primera mitad y luego se desvanece.
+        opacity: math.min(1, strength * 2),
+      );
+    }
+  }
+
+  /// Un ✓ o una ✗: el color solo no se distinguiría en las barras rojas y verdes.
+  void _paintBadge(
+    Canvas canvas,
+    Offset center,
+    double radius, {
+    required bool isHit,
+    required double opacity,
+  }) {
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..color = (isHit ? _hitColor : _missColor).withValues(alpha: opacity),
+    );
+    final white = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = radius * 0.2
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..color = Colors.white.withValues(alpha: opacity);
+    canvas.drawCircle(center, radius, white);
+
+    Offset at(double x, double y) => center + Offset(x, y) * radius;
+    final symbol = isHit
+        ? (Path()
+          ..addPolygon([at(-0.45, 0.05), at(-0.1, 0.4), at(0.5, -0.35)], false))
+        : (Path()
+          ..addPolygon([at(-0.38, -0.38), at(0.38, 0.38)], false)
+          ..addPolygon([at(0.38, -0.38), at(-0.38, 0.38)], false));
+    canvas.drawPath(symbol, white);
   }
 
   @override
