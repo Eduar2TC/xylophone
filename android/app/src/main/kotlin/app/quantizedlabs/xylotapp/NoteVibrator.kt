@@ -1,4 +1,4 @@
-package com.localmodel.xylotapp
+package app.quantizedlabs.xylotapp
 
 import android.content.Context
 import android.media.AudioAttributes

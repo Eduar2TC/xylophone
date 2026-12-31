@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.localmodel.xylotapp"
+    namespace = "app.quantizedlabs.xylotapp"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -15,7 +15,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.localmodel.xylotapp"
+        applicationId = "app.quantizedlabs.xylotapp"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
