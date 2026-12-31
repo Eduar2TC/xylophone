@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:xylophone/core/helpers/music_note_shapes.dart';
 
 /// Una zona del atlas. [anchor] es la punta de la chispa dentro de ella.
 typedef SparkSprite = ({Rect rect, Offset anchor});
@@ -23,8 +24,7 @@ class EffectSprites {
   /// tamaño para que nunca haya que ampliarlas.
   static const double maxMusicNoteScale = 1.5;
 
-  /// Lado de la zona de cada nota musical, con sitio para la sombra.
-  static const double musicNoteCell = 64;
+  static const double musicNoteCell = MusicNoteShapes.cell;
 
   final double devicePixelRatio;
   final double sparkScale;
@@ -99,13 +99,7 @@ class EffectSprites {
     final shadow = Paint()
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
     final fill = Paint()..color = Colors.white;
-    final shapes = [
-      _singleNote(flags: 1),
-      _beamedNotes(beams: 1),
-      _singleNote(flags: 2),
-      _beamedNotes(beams: 2),
-    ];
-    for (final (i, parts) in shapes.indexed) {
+    for (final (i, parts) in MusicNoteShapes.all.indexed) {
       final origin = Offset(musicNoteCell * i, 0);
       for (final paint in [shadow, fill]) {
         for (final part in parts) {
@@ -118,45 +112,9 @@ class EffectSprites {
     }
     musicNoteAtlas = _toImage(
       recorder,
-      Size(musicNoteCell * shapes.length, musicNoteCell) * resolution,
+      Size(musicNoteCell * MusicNoteShapes.all.length, musicNoteCell) * resolution,
     );
   }
-
-  /// Corchea, o semicorchea con dos [flags].
-  List<Path> _singleNote({required int flags}) => [
-        _noteHead(const Offset(27, 46)),
-        Path()..addRect(const Rect.fromLTRB(31, 14, 34, 45)),
-        for (int i = 0; i < flags; i++)
-          (Path()
-                ..moveTo(31, 14)
-                ..cubicTo(33, 23, 46, 24, 41, 38)
-                ..cubicTo(42, 30, 36, 27, 31, 26)
-                ..close())
-              .shift(Offset(0, 8.0 * i)),
-      ];
-
-  /// Dos corcheas unidas, o dos semicorcheas con dos [beams].
-  List<Path> _beamedNotes({required int beams}) => [
-        _noteHead(const Offset(20, 48)),
-        _noteHead(const Offset(41, 45)),
-        Path()..addRect(const Rect.fromLTRB(24, 18, 27, 47)),
-        Path()..addRect(const Rect.fromLTRB(45, 15, 48, 44)),
-        for (int i = 0; i < beams; i++)
-          Path()
-            ..addPolygon([
-              Offset(24, 17 + 8.5 * i),
-              Offset(48, 14 + 8.5 * i),
-              Offset(48, 20 + 8.5 * i),
-              Offset(24, 23 + 8.5 * i),
-            ], true),
-      ];
-
-  Path _noteHead(Offset center) => (Path()
-        ..addOval(
-            Rect.fromCenter(center: Offset.zero, width: 15, height: 11)))
-      .transform((Matrix4.translationValues(center.dx, center.dy, 0)
-            ..rotateZ(-0.35))
-          .storage);
 
   ui.Image _toImage(ui.PictureRecorder recorder, Size size) {
     final picture = recorder.endRecording();

@@ -5,21 +5,23 @@ import 'package:xylophone/core/helpers/result_image.dart';
 import 'package:xylophone/core/helpers/sharing.dart';
 import 'package:xylophone/core/helpers/star_records.dart';
 import 'package:xylophone/core/l10n/arb_output/generated/app_localizations.dart';
+import 'package:xylophone/providers/note_naming_provider.dart';
 import 'package:xylophone/providers/notes_provider.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/melody_button.dart';
+import 'package:xylophone/ui/widgets/result_button_styles.dart';
 
 /// Crea la imagen del resultado y abre el menú de compartir.
 class ShareResultButton extends StatefulWidget {
   const ShareResultButton({
     super.key,
     required this.melody,
-    required this.modeName,
+    required this.isFallingNotes,
     required this.stars,
     required this.mistakes,
   });
 
   final Melody melody;
-  final String modeName;
+  final bool isFallingNotes;
   final int stars;
   final int mistakes;
 
@@ -36,20 +38,25 @@ class _ShareResultButtonState extends State<ShareResultButton> {
     final title = melodyName(locale, widget.melody);
     final box = context.findRenderObject()! as RenderBox;
     final origin = box.localToGlobal(Offset.zero) & box.size;
+    final naming = context.read<NoteNamingProvider>().naming;
+    final modeName = widget.isFallingNotes
+        ? locale.falling_notes
+        : locale.follow_the_light;
     final image = ResultImage(
       melody: widget.melody,
       title: title,
-      modeName: widget.modeName,
-      mistakes: locale.lesson_mistakes(widget.mistakes),
+      subtitle: '$modeName · ${locale.lesson_mistakes(widget.mistakes)}',
       challenge: widget.stars == maxStars
           ? locale.share_challenge_perfect
           : locale.share_challenge,
       appName: locale.app_name,
       stars: widget.stars,
-      noteColors: {
+      isFallingNotes: widget.isFallingNotes,
+      notes: {
         for (final note in context.read<NotesProvider>().allNotes)
-          note.sound: note.color,
+          note.sound: (color: note.color, label: naming.labelFor(note.name)),
       },
+      theme: Theme.of(context),
     );
 
     setState(() {
@@ -80,13 +87,10 @@ class _ShareResultButtonState extends State<ShareResultButton> {
     final locale = AppLocalizations.of(context)!;
     return Column(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         FilledButton.icon(
-          // Los colores de las estrellas: se leen bien en todos los temas.
-          style: FilledButton.styleFrom(
-            backgroundColor: const Color(0xffffc107),
-            foregroundColor: const Color(0xff1e1c14),
-          ),
+          style: ResultButtonStyles.secondary(context),
           // Desactivado mientras se prepara, para no abrir dos menús.
           onPressed: _isSharing ? null : _share,
           icon: const Icon(Icons.share),

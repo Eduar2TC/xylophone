@@ -19,7 +19,7 @@ class StarRating extends StatelessWidget {
         children: [
           for (int i = 0; i < maxStars; i++)
             Icon(
-              i < stars ? Icons.star : Icons.star_border,
+              i < stars ? Icons.star_rounded : Icons.star_border_rounded,
               size: size,
               color: const Color(0xffffc107),
             ),

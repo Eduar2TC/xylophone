@@ -55,7 +55,7 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> {
     final repeat = await showResultDialog(
       context,
       melody: melody,
-      modeName: AppLocalizations.of(context)!.follow_the_light,
+      isFallingNotes: false,
       stars: _lesson.stars,
       mistakes: _lesson.mistakes,
     );
@@ -69,7 +69,7 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> {
     final repeat = await showResultDialog(
       context,
       melody: melody,
-      modeName: AppLocalizations.of(context)!.falling_notes,
+      isFallingNotes: true,
       stars: _game.stars,
       mistakes: _game.mistakes,
     );

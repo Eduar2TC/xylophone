@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:xylophone/app/app.dart';
+import 'package:xylophone/core/constants/app_themes.dart';
 import 'package:xylophone/core/constants/melodies.dart';
 import 'package:xylophone/core/constants/notes_constants.dart';
 import 'package:xylophone/core/helpers/haptics.dart';
@@ -11,7 +12,6 @@ import 'package:xylophone/core/helpers/note_player.dart';
 import 'package:xylophone/core/helpers/prefs_helper.dart';
 import 'package:xylophone/core/helpers/result_image.dart';
 import 'package:xylophone/core/helpers/sharing.dart';
-import 'package:xylophone/core/helpers/star_records.dart';
 import 'package:xylophone/providers/animation_settings_provider.dart';
 import 'package:xylophone/providers/falling_notes_provider.dart';
 import 'package:xylophone/providers/feedback_settings_provider.dart';
@@ -707,7 +707,7 @@ void main() {
       expect(lesson.targetSound, 1);
 
       await playAll(tester, Melody.cucaracha);
-      await tester.tap(find.text('Close'));
+      await tester.tap(find.byTooltip('Close'));
       await tester.pumpAndSettle();
       expect(lesson.isActive, isFalse);
       expect(opacityOf(tester, 5), 1);
@@ -796,7 +796,7 @@ void main() {
       expect(lesson.stars, 2);
       expect(lesson.bestStars(Melody.cucaracha), 3);
       expect((await PrefsHelper.prefs).getInt('best_stars_cucaracha'), 3);
-      await tester.tap(find.text('Close'));
+      await tester.tap(find.byTooltip('Close'));
       await tester.pumpAndSettle();
     });
 
@@ -829,7 +829,7 @@ void main() {
       );
       expect(tester.widget<StarRating>(rating).stars, 2);
       expect(
-        find.descendant(of: rating, matching: find.byIcon(Icons.star)),
+        find.descendant(of: rating, matching: find.byIcon(Icons.star_rounded)),
         findsNWidgets(2),
       );
     });
@@ -1047,7 +1047,7 @@ void main() {
         final game = await startGame(tester);
         await playAll(tester, offset: Duration(milliseconds: offset));
         expect(game.mistakes, 0, reason: '$offset ms');
-        await tester.tap(find.text('Close'));
+        await tester.tap(find.byTooltip('Close'));
         await tester.pumpAndSettle();
       }
     });
@@ -1105,7 +1105,7 @@ void main() {
       expect(game.isCompleted, isTrue);
       expect(find.text('Try again!'), findsOneWidget);
       expect(game.bestStars(Melody.cucaracha), isNull);
-      await tester.tap(find.text('Close'));
+      await tester.tap(find.byTooltip('Close'));
       await tester.pumpAndSettle();
       expect(game.isActive, isFalse);
       expect(find.byIcon(Icons.queue_music), findsOneWidget);
@@ -1201,20 +1201,24 @@ void main() {
       expect(find.text('The image could not be shared.'), findsNothing);
     });
 
-    testWidgets('la imagen se crea para todas las melodías y resultados',
+    testWidgets('la imagen se crea para todas las melodías y modos',
         (tester) async {
       await tester.runAsync(() async {
         for (final melody in Melody.values) {
-          for (int stars = 1; stars <= maxStars; stars++) {
+          for (final isFallingNotes in [true, false]) {
             final png = await ResultImage(
               melody: melody,
               title: 'Un título tan largo que no cabe en la imagen entera',
-              modeName: 'Falling notes',
-              mistakes: '2 mistakes',
+              subtitle: 'Falling notes · 2 mistakes',
               challenge: 'Can you beat me?',
               appName: 'XyloTapp',
-              stars: stars,
-              noteColors: {for (final note in noteList) note.sound: note.color},
+              stars: 2,
+              isFallingNotes: isFallingNotes,
+              notes: {
+                for (final note in noteList)
+                  note.sound: (color: note.color, label: note.name),
+              },
+              theme: AppThemes.light,
             ).toPng();
             expect(png, isNotEmpty);
           }
@@ -1259,15 +1263,16 @@ void main() {
         }
 
         final dialog = backgroundOf(find.byType(AlertDialog));
-        // El mínimo que recomienda WCAG para texto normal.
-        for (final label in ['Close', 'Play again']) {
-          expect(contrast(colorOf(label), dialog), greaterThanOrEqualTo(4.5));
+        for (final label in ['Share', 'Play again']) {
+          final button = find.widgetWithText(FilledButton, label);
+          // El mínimo que recomienda WCAG para texto normal.
+          expect(
+            contrast(colorOf(label),
+                Color.alphaBlend(backgroundOf(button), dialog)),
+            greaterThanOrEqualTo(4.5),
+          );
+          expect(tester.getSize(button).height, greaterThanOrEqualTo(48));
         }
-        expect(
-          contrast(colorOf('Share'),
-              backgroundOf(find.widgetWithText(FilledButton, 'Share'))),
-          greaterThanOrEqualTo(4.5),
-        );
       });
     }
 
