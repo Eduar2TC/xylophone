@@ -10,8 +10,7 @@ import 'package:xylophone/providers/note_naming_provider.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/falling_notes_lane.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/lesson_highlight.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/note_board.dart';
-import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/widget_effects/animated_note_label.dart';
-import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/widget_effects/sparks.dart';
+import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/widget_effects/touch_effects.dart';
 
 class NoteButton extends StatefulWidget {
   final Color color;
@@ -63,37 +62,17 @@ class _NoteButtonState extends State<NoteButton> {
     if (settings.vibrationAnimationEnabled) {
       _shakeController?.forward(from: 0);
     }
-    if (settings.labelAnimationEnabled) _showFloatingLabel(position);
-    if (settings.particlesEnabled) _showSparks(position);
+    final effects = TouchEffects.of(context);
+    if (settings.labelAnimationEnabled) {
+      final naming = context.read<NoteNamingProvider>().naming;
+      effects.showLabel(position, naming.labelFor(widget.name));
+    }
+    if (settings.particlesEnabled) effects.showSparks(position, widget.color);
   }
 
   Offset _globalCenter() {
     final box = context.findRenderObject()! as RenderBox;
     return box.localToGlobal(box.size.center(Offset.zero));
-  }
-
-  void _showFloatingLabel(Offset globalPosition) {
-    final naming = context.read<NoteNamingProvider>().naming;
-    late final OverlayEntry overlayEntry;
-    overlayEntry = OverlayEntry(
-      builder: (context) => AnimatedNoteLabel(
-        startPosition: globalPosition,
-        label: naming.labelFor(widget.name),
-        onComplete: () => overlayEntry.remove(),
-      ),
-    );
-    Overlay.of(context).insert(overlayEntry);
-  }
-
-  void _showSparks(Offset globalPosition) {
-    showSparksOverlay(
-      context,
-      globalPosition,
-      color: widget.color,
-      count: 12,
-      duration: const Duration(milliseconds: 700),
-      maxDistance: 90.0,
-    );
   }
 
   /// Con [isLow] el nombre va sin girar: en una barra muy baja no se leería.

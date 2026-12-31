@@ -12,6 +12,7 @@ import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/melody_butt
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/note_bars.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/note_board.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/result_dialog.dart';
+import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/widget_effects/touch_effects.dart';
 
 class XylophoneAppScreen extends StatefulWidget {
   const XylophoneAppScreen({super.key});
@@ -101,104 +102,106 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> {
         !context.select<MelodyProvider, bool>((m) => m.isPlaying) &&
             !context.select<LessonProvider, bool>((l) => l.isActive) &&
             !context.select<FallingNotesProvider, bool>((g) => g.isActive);
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(5),
-          child: Container(
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.secondary,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Stack(
-              children: [
-                Row(
-                  children: [
-                    // ── Riel izquierdo ───────────────────────────────────────
-                    Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Expanded(
-                          child: Container(
-                            width: 60,
-                            color: Theme.of(context).appBarTheme.backgroundColor,
-                            child: RotatedBox(
-                              quarterTurns: 3,
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                crossAxisAlignment: CrossAxisAlignment.center,
-                                children: [
-                                  Padding(
-                                    padding: const EdgeInsets.only(left: 15),
-                                    child: CircleButton(
-                                      iconData: Icons.remove,
-                                      tooltip: locale.fewer_notes,
-                                      onPress: canChangeRange && notesProvider.canDecrease
-                                          ? notesProvider.decreaseRange
-                                          : null,
+    return TouchEffects(
+      child: Scaffold(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(5),
+            child: Container(
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.secondary,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Stack(
+                children: [
+                  Row(
+                    children: [
+                      // ── Riel izquierdo ───────────────────────────────────────
+                      Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Expanded(
+                            child: Container(
+                              width: 60,
+                              color: Theme.of(context).appBarTheme.backgroundColor,
+                              child: RotatedBox(
+                                quarterTurns: 3,
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  crossAxisAlignment: CrossAxisAlignment.center,
+                                  children: [
+                                    Padding(
+                                      padding: const EdgeInsets.only(left: 15),
+                                      child: CircleButton(
+                                        iconData: Icons.remove,
+                                        tooltip: locale.fewer_notes,
+                                        onPress: canChangeRange && notesProvider.canDecrease
+                                            ? notesProvider.decreaseRange
+                                            : null,
+                                      ),
                                     ),
-                                  ),
-                                  Text(
-                                    locale.app_name.toUpperCase(),
-                                    style: const TextStyle(
-                                      fontFamily: 'MetronicProBold',
-                                      fontSize: 25,
-                                      fontWeight: FontWeight.bold,
+                                    Text(
+                                      locale.app_name.toUpperCase(),
+                                      style: const TextStyle(
+                                        fontFamily: 'MetronicProBold',
+                                        fontSize: 25,
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                     ),
-                                  ),
-                                  Padding(
-                                    padding: const EdgeInsets.only(right: 15),
-                                    child: CircleButton(
-                                      iconData: Icons.add,
-                                      tooltip: locale.more_notes,
-                                      onPress: canChangeRange && notesProvider.canIncrease
-                                          ? notesProvider.increaseRange
-                                          : null,
+                                    Padding(
+                                      padding: const EdgeInsets.only(right: 15),
+                                      child: CircleButton(
+                                        iconData: Icons.add,
+                                        tooltip: locale.more_notes,
+                                        onPress: canChangeRange && notesProvider.canIncrease
+                                            ? notesProvider.increaseRange
+                                            : null,
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-
-                    // ── Área de notas ────────────────────────────────────────
-                    Flexible(
-                      child: NoteBoard(
-                        onNote: (sound, position, {required dragged}) =>
-                            context.read<NotePlayer>().play(
-                                  sound,
-                                  position: position,
-                                  dragged: dragged,
-                                ),
-                        child: NoteBars(
-                          range: notesProvider.range,
-                          notes: notesProvider.allNotes,
+                        ],
+                      ),
+  
+                      // ── Área de notas ────────────────────────────────────────
+                      Flexible(
+                        child: NoteBoard(
+                          onNote: (sound, position, {required dragged}) =>
+                              context.read<NotePlayer>().play(
+                                    sound,
+                                    position: position,
+                                    dragged: dragged,
+                                  ),
+                          child: NoteBars(
+                            range: notesProvider.range,
+                            notes: notesProvider.allNotes,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-
-                // ── Botones settings y melodías ──────────────────────────────
-                Positioned(
-                  top: 10,
-                  right: 10,
-                  child: Column(
-                    children: [
-                      IconButton(
-                        highlightColor: Colors.lightBlueAccent.withAlpha(50),
-                        icon: const Icon(Icons.settings, size: 52),
-                        onPressed: _openSettings,
-                      ),
-                      const MelodyButton(),
                     ],
                   ),
-                ),
-              ],
+  
+                  // ── Botones settings y melodías ──────────────────────────────
+                  Positioned(
+                    top: 10,
+                    right: 10,
+                    child: Column(
+                      children: [
+                        IconButton(
+                          highlightColor: Colors.lightBlueAccent.withAlpha(50),
+                          icon: const Icon(Icons.settings, size: 52),
+                          onPressed: _openSettings,
+                        ),
+                        const MelodyButton(),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

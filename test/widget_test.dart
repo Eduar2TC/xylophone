@@ -23,8 +23,7 @@ import 'package:xylophone/providers/theme_provider.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/lesson_highlight.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/note_button.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/star_rating.dart';
-import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/widget_effects/animated_note_label.dart';
-import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/widget_effects/sparks.dart';
+import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/widget_effects/touch_effects.dart';
 
 /// Vibraciones pedidas al dispositivo desde el último [pumpApp].
 final vibrations = <Object?>[];
@@ -110,6 +109,9 @@ Future<void> chooseMelody(
 T read<T>(WidgetTester tester) =>
     tester.element(find.byType(App)).read<T>();
 
+TouchEffectsState effectsOf(WidgetTester tester) =>
+    tester.state(find.byType(TouchEffects));
+
 void main() {
   final notes = find.byType(NoteButton);
   final add = find.byIcon(Icons.add);
@@ -136,17 +138,46 @@ void main() {
 
   testWidgets('la etiqueta flotante no captura los toques', (tester) async {
     await pumpApp(tester);
-    final labels = find.byType(AnimatedNoteLabel);
-    await tester.tapAt(tester.getCenter(notes.at(3)));
+    final position = tester.getCenter(notes.at(3));
+    await tester.tapAt(position);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
-    await tester.tapAt(
-      tester.getCenter(find.descendant(of: labels, matching: find.byType(Text))),
-    );
+    // La letra sale del punto tocado, así que aún está encima.
+    await tester.tapAt(position);
     await tester.pump();
-    expect(labels, findsNWidgets(2));
+    expect(effectsOf(tester).activeLabels, hasLength(2));
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('arrastrar varios dedos no acumula letras ni reconstruye widgets',
+      (tester) async {
+    await pumpApp(tester, prefs: {'note_range': 'thirteen'});
+    final top = tester.getCenter(notes.first);
+    final bottom = Offset(top.dx, tester.getCenter(notes.last).dy);
+    final fingers = [for (int i = 0; i < 5; i++) await tester.startGesture(top)];
+    await tester.pump();
+
+    var rebuilds = 0;
+    debugOnRebuildDirtyWidget = (_, _) => rebuilds++;
+    for (int i = 0; i < 10; i++) {
+      for (final finger in fingers) {
+        await finger.moveTo(i.isEven ? bottom : top);
+      }
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(effectsOf(tester).activeLabels.length,
+          lessThanOrEqualTo(TouchEffects.maxLabels));
+    }
+    debugOnRebuildDirtyWidget = null;
+    // Solo la sacudida de cada barra, no las letras ni las chispas.
+    expect(rebuilds, lessThanOrEqualTo(NoteRange.thirteen.count * 10));
+
+    for (final finger in fingers) {
+      await finger.up();
+    }
+    await tester.pumpAndSettle();
+    expect(effectsOf(tester).activeLabels, isEmpty);
+    expect(effectsOf(tester).activeBursts, 0);
   });
 
   testWidgets('restablecer colores no cambia el número de notas',
@@ -319,7 +350,7 @@ void main() {
     // La etiqueta flotante usa el mismo nombre.
     await tester.tap(find.text('Sol'));
     await tester.pump();
-    expect(find.widgetWithText(AnimatedNoteLabel, 'Sol'), findsOneWidget);
+    expect(effectsOf(tester).activeLabels, ['Sol']);
     await tester.pumpAndSettle();
 
     // Un provider nuevo recupera el valor guardado.
@@ -424,7 +455,7 @@ void main() {
     await pumpApp(tester);
     read<NotePlayer>(tester).play(5);
     await tester.pump();
-    expect(find.widgetWithText(AnimatedNoteLabel, 'G'), findsOneWidget);
+    expect(effectsOf(tester).activeLabels, ['G']);
     await tester.pumpAndSettle();
   });
 
@@ -433,7 +464,7 @@ void main() {
     await pumpApp(tester);
     tester.semantics.tap(find.semantics.byLabel('G'));
     await tester.pump();
-    expect(find.widgetWithText(AnimatedNoteLabel, 'G'), findsOneWidget);
+    expect(effectsOf(tester).activeLabels, ['G']);
     await tester.pumpAndSettle();
     semantics.dispose();
   });
@@ -570,8 +601,8 @@ void main() {
       await tester.tap(notes.at(3));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
-      final label = tester.any(find.byType(AnimatedNoteLabel));
-      final sparks = tester.any(find.byType(SparksOverlay));
+      final label = effectsOf(tester).activeLabels.isNotEmpty;
+      final sparks = effectsOf(tester).activeBursts > 0;
       await tester.pump(const Duration(seconds: 1));
       // La letra y las chispas ya terminaron: solo sigue la sacudida.
       final shake = tester.hasRunningAnimations;
