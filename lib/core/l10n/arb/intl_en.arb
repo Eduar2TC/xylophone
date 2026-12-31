@@ -64,6 +64,22 @@
     }
   },
   "repeat": "Play again",
+  "share": "Share",
+  "share_error": "The image could not be shared.",
+  "share_message": "I got {count, plural, =1{1 star} other{{count} stars}} on {melody} with {app}!",
+  "@share_message": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "melody": {
+        "type": "String"
+      },
+      "app": {
+        "type": "String"
+      }
+    }
+  },
   "close": "Close",
   "lesson_mistakes": "{count, plural, =0{No mistakes} =1{1 mistake} other{{count} mistakes}}",
   "@lesson_mistakes": {

@@ -50,6 +50,9 @@
   "lesson_done_title": "¡Muy bien!",
   "lesson_done_message": "Has tocado {melody}.",
   "repeat": "Repetir",
+  "share": "Compartir",
+  "share_error": "No se pudo compartir la imagen.",
+  "share_message": "¡He conseguido {count, plural, =1{1 estrella} other{{count} estrellas}} en {melody} con {app}!",
   "close": "Cerrar",
   "lesson_mistakes": "{count, plural, =0{Sin fallos} =1{1 fallo} other{{count} fallos}}",
   "lesson_stars": "{count} de 3 estrellas"

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_shake_animated/flutter_shake_animated.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:xylophone/app/app.dart';
 import 'package:xylophone/core/constants/melodies.dart';
@@ -9,6 +10,7 @@ import 'package:xylophone/core/constants/notes_constants.dart';
 import 'package:xylophone/core/helpers/haptics.dart';
 import 'package:xylophone/core/helpers/note_player.dart';
 import 'package:xylophone/core/helpers/prefs_helper.dart';
+import 'package:xylophone/core/helpers/sharing.dart';
 import 'package:xylophone/providers/animation_settings_provider.dart';
 import 'package:xylophone/providers/falling_notes_provider.dart';
 import 'package:xylophone/providers/feedback_settings_provider.dart';
@@ -1112,6 +1114,89 @@ void main() {
       final game = await startGame(tester);
       await playAll(tester);
       expect(game.stars, 3);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('compartir el resultado', () {
+    /// Termina María tenía un corderito en "Seguir la luz".
+    Future<void> completeLesson(WidgetTester tester) async {
+      read<LessonProvider>(tester).start(Melody.mary);
+      await tester.pumpAndSettle();
+      final player = read<NotePlayer>(tester);
+      for (final note in Melody.mary.notes) {
+        player.play(note.sound);
+      }
+      await tester.pumpAndSettle();
+    }
+
+    void replaceShare(Future<void> Function(ShareParams) share) {
+      final original = Sharing.share;
+      addTearDown(() => Sharing.share = original);
+      Sharing.share = share;
+    }
+
+    /// Pulsa Compartir y espera a que se cree la imagen, que usa tiempo real.
+    Future<void> tapShare(WidgetTester tester) async {
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Share'));
+        await tester.pump();
+        final button = find.widgetWithText(TextButton, 'Share');
+        for (int i = 0; i < 100; i++) {
+          if (tester.widget<TextButton>(button).enabled) break;
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+          await tester.pump();
+        }
+      });
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('comparte una imagen con el texto del resultado',
+        (tester) async {
+      final shared = <ShareParams>[];
+      replaceShare((params) async => shared.add(params));
+      await pumpApp(tester);
+      await completeLesson(tester);
+      await tapShare(tester);
+
+      final params = shared.single;
+      expect(params.text,
+          'I got 3 stars on Mary Had a Little Lamb with XyloTapp!');
+      expect(params.fileNameOverrides, ['xylotapp_mary.png']);
+      final size = await tester.runAsync(() async {
+        final image = await decodeImageFromList(
+          await params.files!.single.readAsBytes(),
+        );
+        return Size(image.width.toDouble(), image.height.toDouble());
+      });
+      expect(size, const Size(1080, 1350));
+      expect(find.text('The image could not be shared.'), findsNothing);
+    });
+
+    testWidgets('si falla lo dice y se puede reintentar', (tester) async {
+      replaceShare((_) async => throw Exception('sin apps'));
+      await pumpApp(tester);
+      await completeLesson(tester);
+      await tapShare(tester);
+      expect(find.text('The image could not be shared.'), findsOneWidget);
+      expect(find.text('Share'), findsOneWidget);
+    });
+
+    testWidgets('sin estrellas no se ofrece compartir', (tester) async {
+      await pumpApp(tester);
+      read<FallingNotesProvider>(tester).start(Melody.mary);
+      await tester.pumpAndSettle();
+      expect(find.text('Try again!'), findsOneWidget);
+      expect(find.text('Share'), findsNothing);
+    });
+
+    testWidgets('el resultado cabe en horizontal', (tester) async {
+      setScreenSize(tester, const Size(640, 360));
+      await pumpApp(tester);
+      await completeLesson(tester);
+      await tester.ensureVisible(find.text('Share'));
+      await tester.pumpAndSettle();
+      expect(find.text('Share').hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

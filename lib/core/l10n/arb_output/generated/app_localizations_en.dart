@@ -167,6 +167,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get repeat => 'Play again';
 
   @override
+  String get share => 'Share';
+
+  @override
+  String get share_error => 'The image could not be shared.';
+
+  @override
+  String share_message(int count, String melody, String app) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count stars',
+      one: '1 star',
+    );
+    return 'I got $_temp0 on $melody with $app!';
+  }
+
+  @override
   String get close => 'Close';
 
   @override

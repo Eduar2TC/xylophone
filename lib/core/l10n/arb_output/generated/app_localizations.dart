@@ -401,6 +401,24 @@ abstract class AppLocalizations {
   /// **'Play again'**
   String get repeat;
 
+  /// No description provided for @share.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get share;
+
+  /// No description provided for @share_error.
+  ///
+  /// In en, this message translates to:
+  /// **'The image could not be shared.'**
+  String get share_error;
+
+  /// No description provided for @share_message.
+  ///
+  /// In en, this message translates to:
+  /// **'I got {count, plural, =1{1 star} other{{count} stars}} on {melody} with {app}!'**
+  String share_message(int count, String melody, String app);
+
   /// No description provided for @close.
   ///
   /// In en, this message translates to:
