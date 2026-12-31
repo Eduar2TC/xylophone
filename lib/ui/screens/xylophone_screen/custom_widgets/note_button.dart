@@ -96,6 +96,58 @@ class _NoteButtonState extends State<NoteButton> {
     );
   }
 
+  /// Con [isLow] el nombre va sin girar: en una barra muy baja no se leería.
+  Widget _buildBar(String label, {required bool isLow}) {
+    return FallingNotesLane(
+      sound: widget.sound,
+      targetInset: _horizontalPadding + _circleSize / 2,
+      child: TextButton(
+        style: TextButton.styleFrom(
+          padding: EdgeInsets.symmetric(
+            horizontal: _horizontalPadding,
+            vertical: isLow ? 2 : 8,
+          ),
+          elevation: 10,
+          backgroundColor: widget.color,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(50),
+          ),
+        ),
+        onPressed: null, // Los toques los gestiona NoteBoard
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Flexible(
+              // Reduce el nombre si la nota es muy baja o muy estrecha.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: RotatedBox(
+                  quarterTurns: isLow ? 0 : 3,
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 30,
+                      color: Theme.of(context).textTheme.bodyLarge?.color,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Container(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Theme.of(context).colorScheme.secondary,
+              ),
+              width: _circleSize,
+              height: _circleSize,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final animationSettings = Provider.of<AnimationSettingsProvider>(context);
@@ -106,6 +158,9 @@ class _NoteButtonState extends State<NoteButton> {
     final isLessonTarget = context
         .select<LessonProvider, bool>((l) => l.targetSound == widget.sound);
 
+    final bar = _buildBar(label, isLow: false);
+    final lowBar = _buildBar(label, isLow: true);
+
     Widget content = NoteTarget(
       sound: widget.sound,
       // Permite tocar la nota con un lector de pantalla.
@@ -115,59 +170,10 @@ class _NoteButtonState extends State<NoteButton> {
         selected: isLessonTarget,
         excludeSemantics: true,
         onTap: () => _notePlayer.play(widget.sound),
+        // Ya construidas, para que cambiar de altura no las reconstruya.
         child: LayoutBuilder(
-          builder: (context, constraints) {
-            // En barras muy bajas el nombre girado no se podría leer.
-            final isLow = constraints.maxHeight < _lowBarHeight;
-            return FallingNotesLane(
-              sound: widget.sound,
-              targetInset: _horizontalPadding + _circleSize / 2,
-              child: TextButton(
-                style: TextButton.styleFrom(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: _horizontalPadding,
-                    vertical: isLow ? 2 : 8,
-                  ),
-                  elevation: 10,
-                  backgroundColor: widget.color,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(50),
-                  ),
-                ),
-                onPressed: null, // Los toques los gestiona NoteBoard
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Flexible(
-                      // Reduce el nombre si la nota es muy baja o muy estrecha.
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: RotatedBox(
-                          quarterTurns: isLow ? 0 : 3,
-                          child: Text(
-                            label,
-                            style: TextStyle(
-                              fontSize: 30,
-                              color: Theme.of(context).textTheme.bodyLarge?.color,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    Container(
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Theme.of(context).colorScheme.secondary,
-                      ),
-                      width: _circleSize,
-                      height: _circleSize,
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
+          builder: (_, constraints) =>
+              constraints.maxHeight < _lowBarHeight ? lowBar : bar,
         ),
       ),
     );

@@ -862,6 +862,29 @@ void main() {
       await press(add, 8);
     });
 
+    testWidgets('la transición es continua y conserva las barras',
+        (tester) async {
+      await pumpApp(tester);
+      final lowest = find.byWidgetPredicate(
+        (w) => w is NoteButton && w.sound == 1,
+      );
+      final state = tester.state(lowest);
+      for (final button in [add, remove, remove, add]) {
+        final initial = tester.getSize(lowest).height;
+        var height = initial;
+        await tester.tap(button);
+        for (int i = 0; i < 40; i++) {
+          await tester.pump(const Duration(milliseconds: 16));
+          final next = tester.getSize(lowest).height;
+          expect((next - height).abs(), lessThan(8));
+          height = next;
+        }
+        expect(height, isNot(initial));
+        expect(tester.hasRunningAnimations, isFalse);
+      }
+      expect(tester.state(lowest), same(state));
+    });
+
     testWidgets('mantiene el orden al cambiar deprisa', (tester) async {
       await pumpApp(tester, prefs: fourteen);
       for (final button in [remove, remove, add, add, remove, add]) {

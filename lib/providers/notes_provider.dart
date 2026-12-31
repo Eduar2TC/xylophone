@@ -29,8 +29,13 @@ class NotesProvider extends ChangeNotifier {
   bool get canDecrease => _range != NoteRange.values.first;
 
   /// Notas en pantalla, de la más aguda a la más grave.
-  List<NoteData> get notes => [
-        for (final note in range.notes)
+  List<NoteData> get notes => _withColors(range.notes);
+
+  /// Las de todos los rangos, estén o no en pantalla.
+  List<NoteData> get allNotes => _withColors(noteList);
+
+  List<NoteData> _withColors(Iterable<NoteData> notes) => [
+        for (final note in notes)
           note.withColor(_colors[note.sound] ?? note.color),
       ];
 

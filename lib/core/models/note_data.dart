@@ -12,4 +12,14 @@ class NoteData {
 
   NoteData withColor(Color color) =>
       NoteData(name: name, sound: sound, color: color);
+
+  @override
+  bool operator ==(Object other) =>
+      other is NoteData &&
+      other.name == name &&
+      other.sound == sound &&
+      other.color == color;
+
+  @override
+  int get hashCode => Object.hash(name, sound, color);
 }

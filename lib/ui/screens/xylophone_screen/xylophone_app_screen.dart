@@ -1,22 +1,16 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:xylophone/core/constants/notes_constants.dart';
 import 'package:xylophone/core/helpers/note_player.dart';
 import 'package:xylophone/core/l10n/arb_output/generated/app_localizations.dart';
-import 'package:xylophone/core/models/note_data.dart';
 import 'package:xylophone/providers/falling_notes_provider.dart';
 import 'package:xylophone/providers/lesson_provider.dart';
 import 'package:xylophone/providers/melody_provider.dart';
 import 'package:xylophone/providers/notes_provider.dart';
 import 'package:xylophone/ui/screens/settings_screen/settings_screen.dart';
-import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/animated_note_item.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/circle_button.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/melody_button.dart';
+import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/note_bars.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/note_board.dart';
-import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/note_button_wrapper.dart';
-import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/note_entry.dart';
 import 'package:xylophone/ui/screens/xylophone_screen/custom_widgets/result_dialog.dart';
 
 class XylophoneAppScreen extends StatefulWidget {
@@ -26,25 +20,12 @@ class XylophoneAppScreen extends StatefulWidget {
   State<XylophoneAppScreen> createState() => _XylophoneAppScreenState();
 } 
 
-class _XylophoneAppScreenState extends State<XylophoneAppScreen> with TickerProviderStateMixin {
-  // Una sola lista reemplaza: _visibleNotes, _initialIds, _enterControllers, _exitControllers
-  final List<NoteEntry> _entries = [];
-
-  // Controller único para el stagger inicial
-  late final AnimationController _masterCtrl;
-
-  late NotesProvider _notesProvider;
+class _XylophoneAppScreenState extends State<XylophoneAppScreen> {
   late LessonProvider _lesson;
   late FallingNotesProvider _game;
 
   // Detiene la melodía si la app pasa a segundo plano
   late final AppLifecycleListener _lifecycleListener;
-  bool _initialized = false;
-
-  /// Returns a map of sound -> NoteData for O(1) color lookups
-  Map<int, NoteData> get _notesBySound => {
-    for (final note in _notesProvider.notes) note.sound: note
-  };
 
   // ─── Lifecycle ───────────────────────────────────────────────────────────────
 
@@ -54,119 +35,16 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> with TickerProv
     _lifecycleListener = AppLifecycleListener(
       onHide: _stopPlayback,
     );
-    _masterCtrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 700),
-    );
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (!_initialized) {
-      _setupInitialEntries();
-      _initialized = true;
-    }
+    _lesson = context.read<LessonProvider>()..addListener(_onLessonChanged);
+    _game = context.read<FallingNotesProvider>()..addListener(_onGameChanged);
   }
 
   @override
   void dispose() {
     _lifecycleListener.dispose();
-    _notesProvider.removeListener(_onNotesChanged);
     _lesson.removeListener(_onLessonChanged);
     _game.removeListener(_onGameChanged);
-    _masterCtrl.dispose();
-    for (final e in _entries) {
-      e.dispose();
-    }
     super.dispose();
-  }
-
-  // ─── Setup inicial ───────────────────────────────────────────────────────────
-
-  void _setupInitialEntries() {
-    _notesProvider = Provider.of<NotesProvider>(context, listen: false);
-    final notes = List<NoteData>.from(_notesProvider.notes);
-
-    for (var i = 0; i < notes.length; i++) {
-      _entries.add(NoteEntry(
-        note: notes[i],
-        enterCtrl: _masterCtrl,
-        isInitial: true,
-        staggerIndex: i,
-        staggerTotal: notes.length,
-      ));
-    }
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _masterCtrl.forward();
-    });
-
-    _notesProvider.addListener(_onNotesChanged);
-    _lesson = context.read<LessonProvider>()..addListener(_onLessonChanged);
-    _game = context.read<FallingNotesProvider>()..addListener(_onGameChanged);
-  }
-
-  // ─── Sincronización con el provider ─────────────────────────────────────────
-
-  void _onNotesChanged() {
-    final newNotes = List<NoteData>.from(_notesProvider.notes);
-
-    // Entradas: notas que el provider tiene pero no están en _entries
-    for (final note in newNotes) {
-      final alreadyVisible = _entries.any((e) => e.note.sound == note.sound);
-      if (!alreadyVisible) {
-        final ctrl = AnimationController(
-          vsync: this,
-          duration: const Duration(milliseconds: 350),
-        );
-        final entry = NoteEntry(note: note, enterCtrl: ctrl);
-        // Por sonido y no por posición: puede haber notas saliendo entre medias.
-        final next = _entries.indexWhere((e) => e.note.sound < note.sound);
-        final insertIndex = next == -1 ? _entries.length : next;
-
-        setState(() => _entries.insert(insertIndex, entry));
-
-        Future<void>.delayed(const Duration(milliseconds: 20), () {
-          if (mounted) ctrl.forward();
-        });
-      }
-    }
-
-    // Salidas: entries que ya no están en el provider, o que han vuelto a él
-    // antes de que terminara su animación de salida.
-    for (final entry in List<NoteEntry>.from(_entries)) {
-      final stillExists = newNotes.any((n) => n.sound == entry.note.sound);
-      if (!stillExists && !entry.isExiting) {
-        _startExit(entry);
-      } else if (stillExists && entry.isExiting) {
-        _cancelExit(entry);
-      }
-    }
-  }
-
-  void _startExit(NoteEntry entry) {
-    final exitCtrl = entry.exitCtrl ??
-        AnimationController(
-          vsync: this,
-          duration: const Duration(milliseconds: 300),
-        );
-    setState(() {
-      entry.exitCtrl = exitCtrl;
-      entry.isExiting = true;
-    });
-
-    // Si la salida se cancela con reverse(), este callback no se ejecuta.
-    exitCtrl.forward().whenComplete(() {
-      if (!mounted) return;
-      setState(() => _entries.remove(entry));
-      entry.dispose();
-    });
-  }
-
-  void _cancelExit(NoteEntry entry) {
-    setState(() => entry.isExiting = false);
-    entry.exitCtrl!.reverse();
   }
 
   /// Al completar una melodía, muestra el resultado y ofrece repetirla.
@@ -221,38 +99,6 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> with TickerProv
         !context.select<MelodyProvider, bool>((m) => m.isPlaying) &&
             !context.select<LessonProvider, bool>((l) => l.isActive) &&
             !context.select<FallingNotesProvider, bool>((g) => g.isActive);
-    final width = MediaQuery.of(context).size.width;
-    const double basePadding = 55.0;
-    // Con 14 notas las barras son más bajas y necesitan el espacio.
-    final double noteGap = notesProvider.range == NoteRange.fourteen ? 5 : 10;
-
-    final notesList = List<Widget>.generate(_entries.length, (i) {
-      final entry = _entries[i];
-      final visibleCount = _entries.isNotEmpty ? _entries.length : 1;
-      final rawPadding = width * (basePadding - (basePadding / visibleCount * i) - basePadding / visibleCount) / 100;
-      final paddingRight = math.max(0.0, rawPadding);
-
-      return Expanded(
-        flex: 1,
-        child: AnimatedNoteItem(
-          key: ValueKey(entry.note.sound),
-          enter: entry.enterAnimation(_masterCtrl),
-          exit: entry.exitAnim,
-          isInitial: entry.isInitial,
-          // Una nota que está saliendo ya no se puede tocar.
-          child: IgnorePointer(
-            ignoring: entry.isExiting,
-            child: NoteButtonWrapper(
-              name: entry.note.name,
-              sound: entry.note.sound,
-              color: (_notesBySound[entry.note.sound] ?? entry.note).color,
-              padding: EdgeInsets.fromLTRB(0, 0, paddingRight, noteGap),
-            ),
-          ),
-        ),
-      );
-    });
-
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
@@ -326,9 +172,9 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> with TickerProv
                                   position: position,
                                   dragged: dragged,
                                 ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: notesList,
+                        child: NoteBars(
+                          range: notesProvider.range,
+                          notes: notesProvider.allNotes,
                         ),
                       ),
                     ),
