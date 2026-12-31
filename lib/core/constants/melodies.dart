@@ -1,8 +1,24 @@
 /// Una nota de una melodía: qué suena y cuántos pulsos dura.
 typedef MelodyNote = ({int sound, double beats});
 
-/// Melodías que la app toca sola. Los sonidos van de 1 (Do) a 8 (Do agudo).
+/// Melodías de la app, de más fácil a más difícil. Usan solo los sonidos de 1
+/// (Do) a 8 (Do agudo), que están en todos los rangos de notas.
 enum Melody {
+  mary(beat: Duration(milliseconds: 450), notes: [
+    (sound: 3, beats: 1), (sound: 2, beats: 1), (sound: 1, beats: 1),
+    (sound: 2, beats: 1), //
+    (sound: 3, beats: 1), (sound: 3, beats: 1), (sound: 3, beats: 2), //
+    (sound: 2, beats: 1), (sound: 2, beats: 1), (sound: 2, beats: 2), //
+    (sound: 3, beats: 1), (sound: 5, beats: 1), (sound: 5, beats: 2), //
+    (sound: 3, beats: 1), (sound: 2, beats: 1), (sound: 1, beats: 1),
+    (sound: 2, beats: 1), //
+    (sound: 3, beats: 1), (sound: 3, beats: 1), (sound: 3, beats: 1),
+    (sound: 3, beats: 1), //
+    (sound: 2, beats: 1), (sound: 2, beats: 1), (sound: 3, beats: 1),
+    (sound: 2, beats: 1), //
+    (sound: 1, beats: 4), //
+  ]),
+
   twinkle(beat: Duration(milliseconds: 450), notes: [
     ..._twinkleTheme,
     (sound: 5, beats: 1), (sound: 5, beats: 1), //
@@ -12,6 +28,67 @@ enum Melody {
     (sound: 4, beats: 1), (sound: 4, beats: 1),
     (sound: 3, beats: 1), (sound: 3, beats: 1), (sound: 2, beats: 2),
     ..._twinkleTheme,
+  ]),
+
+  /// El final está adaptado: el original baja a un Sol que este xilófono no tiene.
+  frereJacques(beat: Duration(milliseconds: 450), notes: [
+    (sound: 1, beats: 1), (sound: 2, beats: 1), (sound: 3, beats: 1),
+    (sound: 1, beats: 1), //
+    (sound: 1, beats: 1), (sound: 2, beats: 1), (sound: 3, beats: 1),
+    (sound: 1, beats: 1), //
+    (sound: 3, beats: 1), (sound: 4, beats: 1), (sound: 5, beats: 2), //
+    (sound: 3, beats: 1), (sound: 4, beats: 1), (sound: 5, beats: 2), //
+    (sound: 5, beats: 0.5), (sound: 6, beats: 0.5), (sound: 5, beats: 0.5),
+    (sound: 4, beats: 0.5), (sound: 3, beats: 1), (sound: 1, beats: 1), //
+    (sound: 5, beats: 0.5), (sound: 6, beats: 0.5), (sound: 5, beats: 0.5),
+    (sound: 4, beats: 0.5), (sound: 3, beats: 1), (sound: 1, beats: 1), //
+    (sound: 1, beats: 1), (sound: 5, beats: 1), (sound: 1, beats: 2), //
+    (sound: 1, beats: 1), (sound: 5, beats: 1), (sound: 1, beats: 2), //
+  ]),
+
+  odeToJoy(beat: Duration(milliseconds: 450), notes: [
+    (sound: 3, beats: 1), (sound: 3, beats: 1), (sound: 4, beats: 1),
+    (sound: 5, beats: 1), //
+    (sound: 5, beats: 1), (sound: 4, beats: 1), (sound: 3, beats: 1),
+    (sound: 2, beats: 1), //
+    (sound: 1, beats: 1), (sound: 1, beats: 1), (sound: 2, beats: 1),
+    (sound: 3, beats: 1), //
+    (sound: 3, beats: 1.5), (sound: 2, beats: 0.5), (sound: 2, beats: 2), //
+    (sound: 3, beats: 1), (sound: 3, beats: 1), (sound: 4, beats: 1),
+    (sound: 5, beats: 1), //
+    (sound: 5, beats: 1), (sound: 4, beats: 1), (sound: 3, beats: 1),
+    (sound: 2, beats: 1), //
+    (sound: 1, beats: 1), (sound: 1, beats: 1), (sound: 2, beats: 1),
+    (sound: 3, beats: 1), //
+    (sound: 2, beats: 1.5), (sound: 1, beats: 0.5), (sound: 1, beats: 2), //
+  ]),
+
+  /// Solo el estribillo.
+  jingleBells(beat: Duration(milliseconds: 380), notes: [
+    (sound: 3, beats: 1), (sound: 3, beats: 1), (sound: 3, beats: 2), //
+    (sound: 3, beats: 1), (sound: 3, beats: 1), (sound: 3, beats: 2), //
+    (sound: 3, beats: 1), (sound: 5, beats: 1), (sound: 1, beats: 1.5),
+    (sound: 2, beats: 0.5), //
+    (sound: 3, beats: 4), //
+    (sound: 4, beats: 1), (sound: 4, beats: 1), (sound: 4, beats: 1.5),
+    (sound: 4, beats: 0.5), //
+    (sound: 4, beats: 1), (sound: 3, beats: 1), (sound: 3, beats: 1),
+    (sound: 3, beats: 0.5), (sound: 3, beats: 0.5), //
+    (sound: 3, beats: 1), (sound: 2, beats: 1), (sound: 2, beats: 1),
+    (sound: 3, beats: 1), //
+    (sound: 2, beats: 2), (sound: 5, beats: 2), //
+    (sound: 3, beats: 1), (sound: 3, beats: 1), (sound: 3, beats: 2), //
+    (sound: 3, beats: 1), (sound: 3, beats: 1), (sound: 3, beats: 2), //
+    (sound: 3, beats: 1), (sound: 5, beats: 1), (sound: 1, beats: 1.5),
+    (sound: 2, beats: 0.5), //
+    (sound: 3, beats: 4), //
+    (sound: 4, beats: 1), (sound: 4, beats: 1), (sound: 4, beats: 1.5),
+    (sound: 4, beats: 0.5), //
+    (sound: 4, beats: 1), (sound: 3, beats: 1), (sound: 3, beats: 1),
+    (sound: 3, beats: 0.5), (sound: 3, beats: 0.5), //
+    (sound: 5, beats: 1), (sound: 5, beats: 1), (sound: 4, beats: 1),
+    (sound: 2, beats: 1), //
+    (sound: 1, beats: 4), //
   ]),
 
   /// El final está adaptado: el original usa Si bemol y Re agudo, que este

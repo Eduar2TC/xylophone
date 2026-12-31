@@ -323,6 +323,30 @@ abstract class AppLocalizations {
   /// **'Twinkle Twinkle Little Star'**
   String get melody_twinkle;
 
+  /// No description provided for @melody_mary.
+  ///
+  /// In en, this message translates to:
+  /// **'Mary Had a Little Lamb'**
+  String get melody_mary;
+
+  /// No description provided for @melody_frere_jacques.
+  ///
+  /// In en, this message translates to:
+  /// **'Frère Jacques'**
+  String get melody_frere_jacques;
+
+  /// No description provided for @melody_ode_to_joy.
+  ///
+  /// In en, this message translates to:
+  /// **'Ode to Joy'**
+  String get melody_ode_to_joy;
+
+  /// No description provided for @melody_jingle_bells.
+  ///
+  /// In en, this message translates to:
+  /// **'Jingle Bells'**
+  String get melody_jingle_bells;
+
   /// No description provided for @melody_cucaracha.
   ///
   /// In en, this message translates to:

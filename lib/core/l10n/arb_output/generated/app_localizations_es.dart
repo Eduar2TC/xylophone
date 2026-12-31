@@ -127,6 +127,18 @@ class AppLocalizationsEs extends AppLocalizations {
   String get melody_twinkle => 'Estrellita, ¿dónde estás?';
 
   @override
+  String get melody_mary => 'María tenía un corderito';
+
+  @override
+  String get melody_frere_jacques => 'Martinillo';
+
+  @override
+  String get melody_ode_to_joy => 'Himno de la Alegría';
+
+  @override
+  String get melody_jingle_bells => 'Jingle Bells';
+
+  @override
   String get melody_cucaracha => 'La Cucaracha';
 
   @override

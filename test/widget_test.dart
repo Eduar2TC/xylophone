@@ -82,6 +82,24 @@ void setScreenSize(WidgetTester tester, Size size) {
   addTearDown(tester.view.reset);
 }
 
+/// Elige en el menú el modo con [modeIcon] y la melodía [name].
+Future<void> chooseMelody(
+  WidgetTester tester,
+  IconData modeIcon,
+  String name,
+) async {
+  await tester.tap(find.byIcon(Icons.queue_music));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byIcon(modeIcon));
+  await tester.pumpAndSettle();
+  await tester.ensureVisible(find.text(name));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(name));
+  // El modo ya ha empezado: solo se espera a que se cierre el diálogo.
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 300));
+}
+
 T read<T>(WidgetTester tester) =>
     tester.element(find.byType(App)).read<T>();
 
@@ -435,13 +453,35 @@ void main() {
   });
 
   group('melodías', () {
-    Future<void> choose(WidgetTester tester, String name) async {
-      await tester.tap(find.byIcon(Icons.queue_music));
-      await tester.pumpAndSettle();
-      // La primera es "Escuchar"; la segunda, "Seguir la luz".
-      await tester.tap(find.text(name).first);
-      await tester.pump();
-    }
+    Future<void> choose(WidgetTester tester, String name) =>
+        chooseMelody(tester, Icons.play_arrow, name);
+
+    test('todas caben en las 8 notas básicas', () {
+      final sounds = NoteRange.eight.notes.map((note) => note.sound).toSet();
+      for (final melody in Melody.values) {
+        expect(sounds, containsAll(melody.notes.map((n) => n.sound).toSet()),
+            reason: melody.name);
+      }
+    });
+
+    testWidgets('el menú permite elegir cualquier melodía en horizontal',
+        (tester) async {
+      setScreenSize(tester, const Size(640, 360));
+      await pumpApp(tester);
+      for (final (name, melody) in const [
+        ('Mary Had a Little Lamb', Melody.mary),
+        ('Twinkle Twinkle Little Star', Melody.twinkle),
+        ('Frère Jacques', Melody.frereJacques),
+        ('Ode to Joy', Melody.odeToJoy),
+        ('Jingle Bells', Melody.jingleBells),
+        ('La Cucaracha', Melody.cucaracha),
+      ]) {
+        await choose(tester, name);
+        expect(read<MelodyProvider>(tester).current, melody);
+        await tester.tap(find.byIcon(Icons.stop_circle_outlined));
+        await tester.pumpAndSettle();
+      }
+    });
 
     testWidgets('toca la melodía completa con su ritmo y sin vibrar',
         (tester) async {
@@ -607,12 +647,7 @@ void main() {
         .opacity;
 
     Future<void> startLesson(WidgetTester tester, String name) async {
-      await tester.tap(find.byIcon(Icons.queue_music));
-      await tester.pumpAndSettle();
-      await tester.tap(find.descendant(
-        of: find.widgetWithIcon(ListTile, Icons.lightbulb_outline),
-        matching: find.text(name),
-      ));
+      await chooseMelody(tester, Icons.lightbulb_outline, name);
       await tester.pumpAndSettle();
     }
 
@@ -770,7 +805,12 @@ void main() {
       await pumpApp(tester, prefs: {'best_stars_cucaracha': 2});
       await tester.tap(find.byIcon(Icons.queue_music));
       await tester.pumpAndSettle();
-      final rating = find.byType(StarRating);
+      await tester.tap(find.byIcon(Icons.lightbulb_outline));
+      await tester.pumpAndSettle();
+      final rating = find.descendant(
+        of: find.widgetWithText(ListTile, 'La Cucaracha'),
+        matching: find.byType(StarRating),
+      );
       expect(tester.widget<StarRating>(rating).stars, 2);
       expect(
         find.descendant(of: rating, matching: find.byIcon(Icons.star)),
@@ -919,16 +959,7 @@ void main() {
     }
 
     Future<FallingNotesProvider> startGame(WidgetTester tester) async {
-      await tester.tap(find.byIcon(Icons.queue_music));
-      await tester.pumpAndSettle();
-      final item = find.descendant(
-        of: find.widgetWithIcon(ListTile, Icons.south),
-        matching: find.text('La Cucaracha'),
-      );
-      await tester.ensureVisible(item);
-      await tester.pump();
-      await tester.tap(item);
-      await tester.pump();
+      await chooseMelody(tester, Icons.south, 'La Cucaracha');
       return read<FallingNotesProvider>(tester);
     }
 

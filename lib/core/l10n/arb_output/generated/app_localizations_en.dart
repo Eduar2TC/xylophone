@@ -126,6 +126,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get melody_twinkle => 'Twinkle Twinkle Little Star';
 
   @override
+  String get melody_mary => 'Mary Had a Little Lamb';
+
+  @override
+  String get melody_frere_jacques => 'Frère Jacques';
+
+  @override
+  String get melody_ode_to_joy => 'Ode to Joy';
+
+  @override
+  String get melody_jingle_bells => 'Jingle Bells';
+
+  @override
   String get melody_cucaracha => 'La Cucaracha';
 
   @override
