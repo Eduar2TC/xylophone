@@ -30,6 +30,9 @@ class Sound {
       for (int i = 0; i < playersPerNote; i++) {
         final player = createPlayer();
         players.add(player);
+        // Por defecto consulta la posición en cada fotograma. En lowLatency
+        // Android no avisa del final, así que seguiría haciéndolo para siempre.
+        player.positionUpdater = null;
         await player.setPlayerMode(PlayerMode.lowLatency);
         // Mantiene el audio cargado después de stop().
         await player.setReleaseMode(ReleaseMode.stop);

@@ -8,6 +8,12 @@ class FakePlayer extends Fake implements AudioPlayer {
   final bool failOnLoad;
   int plays = 0;
 
+  /// El de verdad trae uno que consulta la posición en cada fotograma.
+  @override
+  PositionUpdater? positionUpdater = FramePositionUpdater(
+    getPosition: () async => null,
+  );
+
   @override
   Future<void> setPlayerMode(PlayerMode mode) async {}
   @override
@@ -54,6 +60,11 @@ void main() {
       await Sound.playSound(1);
     }
     expect(players.map((p) => p.plays), [2, 2, 1, 1]);
+  });
+
+  test('los players no consultan la posición en cada fotograma', () async {
+    await Sound.preload([1]);
+    expect(players.map((p) => p.positionUpdater), everyElement(isNull));
   });
 
   test('reintenta la carga después de un fallo', () async {
