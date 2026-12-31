@@ -251,12 +251,6 @@ abstract class AppLocalizations {
   /// **'Animations'**
   String get animations;
 
-  /// No description provided for @no_notes_available.
-  ///
-  /// In en, this message translates to:
-  /// **'No notes available'**
-  String get no_notes_available;
-
   /// No description provided for @about_description.
   ///
   /// In en, this message translates to:
@@ -299,11 +293,17 @@ abstract class AppLocalizations {
   /// **'Note names'**
   String get note_names;
 
-  /// No description provided for @note_count.
+  /// No description provided for @more_notes.
   ///
   /// In en, this message translates to:
-  /// **'Number of notes'**
-  String get note_count;
+  /// **'More notes'**
+  String get more_notes;
+
+  /// No description provided for @fewer_notes.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewer notes'**
+  String get fewer_notes;
 
   /// No description provided for @play_melody.
   ///

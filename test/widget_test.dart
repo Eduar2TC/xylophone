@@ -54,7 +54,12 @@ Future<void> pumpApp(
           create: (context) => NotePlayer(context.read<FeedbackSettingsProvider>()),
           dispose: (_, player) => player.dispose(),
         ),
-        ChangeNotifierProvider(create: (context) => MelodyProvider(context.read<NotePlayer>())),
+        ChangeNotifierProvider(
+          create: (context) => MelodyProvider(
+            context.read<NotePlayer>(),
+            context.read<NotesProvider>(),
+          ),
+        ),
         ChangeNotifierProvider(
           create: (context) => LessonProvider(
             context.read<NotePlayer>(),
@@ -108,22 +113,6 @@ void main() {
   final add = find.byIcon(Icons.add);
   final remove = find.byIcon(Icons.remove);
 
-  testWidgets('quita todas las notas y vuelve a añadir una', (tester) async {
-    await pumpApp(tester);
-    expect(notes, findsNWidgets(8));
-
-    for (int i = 0; i < 8; i++) {
-      await tester.tap(remove);
-      await tester.pumpAndSettle();
-    }
-    expect(notes, findsNothing);
-    expect(find.text('No notes available'), findsOneWidget);
-
-    await tester.tap(add);
-    await tester.pumpAndSettle();
-    expect(notes, findsOneWidget);
-  });
-
   testWidgets('una nota añadida durante su salida sigue visible',
       (tester) async {
     await pumpApp(tester);
@@ -133,14 +122,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(notes, findsNWidgets(8));
 
-    // Quitar, añadir y quitar otra vez termina sin la nota.
+    // Quitar, añadir y quitar otra vez termina sin las notas.
     await tester.tap(remove);
     await tester.pump(const Duration(milliseconds: 100));
     await tester.tap(add);
     await tester.pump(const Duration(milliseconds: 50));
     await tester.tap(remove);
     await tester.pumpAndSettle();
-    expect(notes, findsNWidgets(7));
+    expect(notes, findsNWidgets(5));
   });
 
   testWidgets('la etiqueta flotante no captura los toques', (tester) async {
@@ -158,20 +147,20 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('restablecer colores no devuelve las notas quitadas',
+  testWidgets('restablecer colores no cambia el número de notas',
       (tester) async {
     await pumpApp(tester);
     final provider = read<NotesProvider>(tester);
-    final original = provider.notes.first.color;
-    await provider.updateNoteColor(8, Colors.black);
     await tester.tap(remove);
     await tester.pumpAndSettle();
+    final original = provider.notes.first.color;
+    await provider.updateNoteColor(5, Colors.black);
 
     await provider.resetColors();
     await tester.pumpAndSettle();
     expect(provider.notes.first.color, original);
-    expect(notes, findsNWidgets(7));
-    expect((await PrefsHelper.prefs).getInt('note_color_sound_8'), isNull);
+    expect(notes, findsNWidgets(5));
+    expect((await PrefsHelper.prefs).getInt('note_color_sound_5'), isNull);
   });
 
   testWidgets('el tema system sigue el brillo del dispositivo', (tester) async {
@@ -249,14 +238,9 @@ void main() {
   testWidgets('la interfaz se muestra en español', (tester) async {
     await pumpApp(tester);
     await read<LocaleProvider>(tester).setLocale(const Locale('es'));
-    for (int i = 0; i < 8; i++) {
-      await tester.tap(remove);
-      await tester.pumpAndSettle();
-    }
-    expect(find.text('No hay notas disponibles'), findsOneWidget);
-    await tester.tap(add);
     await tester.pumpAndSettle();
-
+    expect(find.byTooltip('Más notas'), findsOneWidget);
+    expect(find.byTooltip('Menos notas'), findsOneWidget);
     await tester.tap(find.byIcon(Icons.settings));
     await tester.pumpAndSettle();
     await tester.tap(find.byType(DropdownButton<AppTheme>));
@@ -267,7 +251,7 @@ void main() {
     await tester.tap(find.text('Carbón').last);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('C'));
+    await tester.tap(find.text('C').first);
     await tester.pumpAndSettle();
     expect(find.text('Elige color para la nota C'), findsOneWidget);
   });
@@ -416,7 +400,7 @@ void main() {
     testWidgets('una nota que está saliendo no suena', (tester) async {
       await pumpApp(tester);
       final played = recordPlayed(tester);
-      final position = tester.getCenter(notes.last);
+      final position = tester.getCenter(notes.first);
       await tester.tap(remove);
       await tester.pump();
       await tester.tapAt(position);
@@ -700,18 +684,19 @@ void main() {
       expect(find.byIcon(Icons.queue_music), findsOneWidget);
     });
 
-    testWidgets('muestra las 8 notas y al salir deja las que había',
+    testWidgets('amplía el xilófono solo si la melodía lo necesita',
         (tester) async {
-      await pumpApp(tester);
-      for (int i = 0; i < 3; i++) {
-        await tester.tap(remove);
-        await tester.pumpAndSettle();
-      }
+      await pumpApp(tester, prefs: {'note_range': 'five'});
+      await startLesson(tester, 'Ode to Joy');
+      expect(notes, findsNWidgets(5));
+      await tester.tap(find.byIcon(Icons.stop_circle_outlined));
+      await tester.pumpAndSettle();
+
       await startLesson(tester, 'La Cucaracha');
       expect(notes, findsNWidgets(8));
-
-      // Mientras se practica no se pueden quitar notas.
+      // Mientras se practica no se puede cambiar el número de notas.
       await tester.tap(remove);
+      await tester.tap(add);
       await tester.pumpAndSettle();
       expect(notes, findsNWidgets(8));
 
@@ -719,6 +704,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(read<LessonProvider>(tester).isActive, isFalse);
       expect(notes, findsNWidgets(5));
+      expect((await PrefsHelper.prefs).getString('note_range'), 'five');
     });
 
     testWidgets('sigue donde estaba al volver de la configuración',
@@ -841,7 +827,7 @@ void main() {
     });
   }
 
-  group('8 o 14 notas', () {
+  group('número de notas', () {
     const fourteen = {'note_range': 'fourteen'};
 
     /// Sonidos en pantalla, de arriba abajo.
@@ -851,41 +837,50 @@ void main() {
     List<int> down(int from, [int to = 1]) =>
         [for (int i = from; i >= to; i--) i];
 
-    testWidgets('se elige en la configuración y se guarda', (tester) async {
+    testWidgets('+ y - cambian entre 5, 8 y 14 y se guarda', (tester) async {
       await pumpApp(tester);
+      Future<void> press(Finder button, int count) async {
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+        expect(visibleSounds(tester), down(count));
+      }
+
+      bool isEnabled(Finder icon) => tester
+          .widget<TextButton>(
+              find.ancestor(of: icon, matching: find.byType(TextButton)))
+          .enabled;
+
       expect(visibleSounds(tester), down(8));
-      await tester.tap(find.byIcon(Icons.settings));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byType(DropdownButton<NoteRange>));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('14').last);
-      await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Icons.arrow_back));
-      await tester.pumpAndSettle();
-      expect(visibleSounds(tester), down(14));
+      await press(add, 14);
+      expect(isEnabled(add), isFalse);
       expect((await PrefsHelper.prefs).getString('note_range'), 'fourteen');
+      await press(add, 14);
+      await press(remove, 8);
+      expect(isEnabled(add) && isEnabled(remove), isTrue);
+      await press(remove, 5);
+      expect(isEnabled(remove), isFalse);
+      await press(add, 8);
     });
 
-    testWidgets('mantiene el orden al cambiar con notas quitadas',
-        (tester) async {
+    testWidgets('mantiene el orden al cambiar deprisa', (tester) async {
       await pumpApp(tester, prefs: fourteen);
-      expect(visibleSounds(tester), down(14));
-      for (int i = 0; i < 3; i++) {
-        await tester.tap(remove);
-        await tester.pumpAndSettle();
+      for (final button in [remove, remove, add, add, remove, add]) {
+        await tester.tap(button);
+        await tester.pump(const Duration(milliseconds: 60));
       }
-      expect(visibleSounds(tester), down(14, 4));
-
-      final provider = read<NotesProvider>(tester);
-      await provider.setRange(NoteRange.eight);
-      await tester.pump(const Duration(milliseconds: 100));
-      await provider.setRange(NoteRange.fourteen);
       await tester.pumpAndSettle();
       expect(visibleSounds(tester), down(14));
+    });
 
-      await provider.setRange(NoteRange.eight);
-      await tester.pumpAndSettle();
+    testWidgets('escuchar una melodía también amplía el xilófono',
+        (tester) async {
+      await pumpApp(tester, prefs: {'note_range': 'five'});
+      final melodies = read<MelodyProvider>(tester)..play(Melody.cucaracha);
+      await tester.pump(const Duration(milliseconds: 500));
       expect(visibleSounds(tester), down(8));
+      melodies.stop();
+      await tester.pumpAndSettle();
+      expect(visibleSounds(tester), down(5));
     });
 
     testWidgets('conserva los colores guardados por posición', (tester) async {
@@ -902,31 +897,19 @@ void main() {
       expect(prefs.getInt('note_color_7'), isNull);
     });
 
-    testWidgets('se puede cambiar durante la práctica', (tester) async {
-      await pumpApp(tester);
-      await tester.tap(remove);
-      await tester.pumpAndSettle();
-      final lesson = read<LessonProvider>(tester)..start(Melody.twinkle);
-      await tester.pumpAndSettle();
-      expect(visibleSounds(tester), down(8));
-      await read<NotesProvider>(tester).setRange(NoteRange.fourteen);
-      await tester.pumpAndSettle();
-      expect(visibleSounds(tester), down(14));
-      lesson.stop();
-      await tester.pumpAndSettle();
-      expect(visibleSounds(tester), down(14));
-    });
-
-    for (final size in const [Size(360, 640), Size(640, 360)]) {
-      testWidgets('las 14 notas caben y se tocan en $size', (tester) async {
+    for (final (range, size) in [
+      for (final range in [NoteRange.five, NoteRange.fourteen])
+        for (final size in const [Size(360, 640), Size(640, 360)]) (range, size),
+    ]) {
+      testWidgets('las ${range.count} notas caben y se tocan en $size', (tester) async {
         setScreenSize(tester, size);
-        await pumpApp(tester, prefs: fourteen);
+        await pumpApp(tester, prefs: {'note_range': range.name});
         expect(tester.takeException(), isNull);
         final played = <int>[];
         final subscription =
             read<NotePlayer>(tester).played.listen((e) => played.add(e.sound));
         addTearDown(subscription.cancel);
-        for (final sound in down(14)) {
+        for (final sound in down(range.count)) {
           final bar = find.byWidgetPredicate(
               (w) => w is NoteButton && w.sound == sound);
           final rect = tester.getRect(
@@ -939,7 +922,7 @@ void main() {
           await tester.tapAt(rect.center);
           await tester.pump(const Duration(milliseconds: 20));
         }
-        expect(played, down(14));
+        expect(played, down(range.count));
         await tester.pumpAndSettle();
       });
     }
@@ -1084,7 +1067,7 @@ void main() {
       expect(game.isActive, isFalse);
       await tester.tap(find.byIcon(Icons.arrow_back));
       await tester.pumpAndSettle();
-      expect(notes, findsNWidgets(7));
+      expect(notes, findsNWidgets(5));
 
       await startGame(tester);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);

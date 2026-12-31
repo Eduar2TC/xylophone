@@ -109,7 +109,7 @@ class FallingNotesProvider extends ChangeNotifier {
       due += melody.beat * (note.beats / _tempo);
     }
     notifyListeners();
-    _notes.setShowAll(true);
+    _notes.setMinimumRange(melody.minimumRange);
     _ticker.start();
   }
 
@@ -120,7 +120,7 @@ class FallingNotesProvider extends ChangeNotifier {
     _falling = const [];
     _isCompleted = false;
     notifyListeners();
-    _notes.setShowAll(false);
+    _notes.setMinimumRange(null);
   }
 
   void _onTick(Duration elapsed) {

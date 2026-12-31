@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 import 'package:provider/provider.dart';
-import 'package:xylophone/core/constants/notes_constants.dart';
 import 'package:xylophone/core/l10n/arb_output/generated/app_localizations.dart';
 import 'package:xylophone/providers/animation_settings_provider.dart';
 import 'package:xylophone/providers/feedback_settings_provider.dart';
@@ -101,25 +100,6 @@ class SettingsScreen extends StatelessWidget {
               ],
               onChanged: (naming) {
                 if (naming != null) noteNamingProvider.setNaming(naming);
-              },
-            ),
-          ),
-          ListTile(
-            leading: Icon(Icons.piano, color: theme.iconTheme.color),
-            title: Text(
-              locale.note_count,
-              style: theme.textTheme.bodyLarge,
-            ),
-            trailing: DropdownButton<NoteRange>(
-              value: notesProvider.range,
-              dropdownColor: theme.dialogTheme.backgroundColor,
-              style: theme.textTheme.bodyLarge,
-              items: [
-                for (final range in NoteRange.values)
-                  DropdownMenuItem(value: range, child: Text('${range.count}')),
-              ],
-              onChanged: (range) {
-                if (range != null) notesProvider.setRange(range);
               },
             ),
           ),

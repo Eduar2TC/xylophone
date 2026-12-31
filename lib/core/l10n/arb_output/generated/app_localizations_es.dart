@@ -90,9 +90,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get animations => 'Animaciones';
 
   @override
-  String get no_notes_available => 'No hay notas disponibles';
-
-  @override
   String get about_description =>
       'Un xilófono de colores para tocar y personalizar.';
 
@@ -115,7 +112,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get note_names => 'Nombres de las notas';
 
   @override
-  String get note_count => 'Número de notas';
+  String get more_notes => 'Más notas';
+
+  @override
+  String get fewer_notes => 'Menos notas';
 
   @override
   String get play_melody => 'Tocar una melodía';

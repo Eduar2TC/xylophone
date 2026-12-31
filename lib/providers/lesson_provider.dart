@@ -56,8 +56,7 @@ class LessonProvider extends ChangeNotifier {
     _step = 0;
     _mistakes = 0;
     notifyListeners();
-    // Hacen falta todas las notas; al terminar se vuelve a las que había.
-    _notes.setShowAll(true);
+    _notes.setMinimumRange(melody.minimumRange);
   }
 
   void stop() {
@@ -65,7 +64,7 @@ class LessonProvider extends ChangeNotifier {
     _melody = null;
     _step = 0;
     notifyListeners();
-    _notes.setShowAll(false);
+    _notes.setMinimumRange(null);
   }
 
   void _onPlayed(NotePlayed event) {

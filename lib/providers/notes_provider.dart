@@ -10,8 +10,7 @@ class NotesProvider extends ChangeNotifier {
   static String _colorKey(int sound) => 'note_color_sound_$sound';
 
   NoteRange _range = NoteRange.eight;
-  int _visibleCount = NoteRange.eight.count;
-  bool _showAll = false;
+  NoteRange? _minimumRange;
 
   /// Colores elegidos por el usuario, por sonido.
   final Map<int, Color> _colors = {};
@@ -20,12 +19,18 @@ class NotesProvider extends ChangeNotifier {
     _loadFromPrefs();
   }
 
-  NoteRange get range => _range;
+  /// Rango en pantalla: el elegido o, si hace falta, uno mayor temporal.
+  NoteRange get range {
+    final minimum = _minimumRange;
+    return minimum != null && minimum.count > _range.count ? minimum : _range;
+  }
 
-  /// Notas visibles, de la más aguda a la más grave.
+  bool get canIncrease => _range != NoteRange.values.last;
+  bool get canDecrease => _range != NoteRange.values.first;
+
+  /// Notas en pantalla, de la más aguda a la más grave.
   List<NoteData> get notes => [
-        for (final note
-            in _range.notes.take(_showAll ? _range.count : _visibleCount))
+        for (final note in range.notes)
           note.withColor(_colors[note.sound] ?? note.color),
       ];
 
@@ -38,7 +43,6 @@ class NotesProvider extends ChangeNotifier {
     }
     _range = NoteRange.values.asNameMap()[prefs.getString(_kNoteRange)] ??
         NoteRange.eight;
-    _visibleCount = _range.count;
     notifyListeners();
   }
 
@@ -53,35 +57,30 @@ class NotesProvider extends ChangeNotifier {
     }
   }
 
-  /// Cambia cuántas notas tiene el xilófono y las muestra todas.
+  /// Cambia cuántas notas tiene el xilófono.
   Future<void> setRange(NoteRange range) async {
     _range = range;
-    _visibleCount = range.count;
     notifyListeners();
     await (await PrefsHelper.prefs).setString(_kNoteRange, range.name);
   }
 
-  /// Quita la nota más grave de las visibles.
-  void removeNote() {
-    if (_visibleCount == 0) return;
-    _visibleCount--;
+  Future<void> increaseRange() async {
+    if (canIncrease) await setRange(NoteRange.values[_range.index + 1]);
+  }
+
+  Future<void> decreaseRange() async {
+    if (canDecrease) await setRange(NoteRange.values[_range.index - 1]);
+  }
+
+  /// Amplía el xilófono hasta [range] mientras una melodía lo necesite, sin
+  /// cambiar el rango elegido. Con null vuelve al elegido.
+  void setMinimumRange(NoteRange? range) {
+    if (_minimumRange == range) return;
+    _minimumRange = range;
     notifyListeners();
   }
 
-  void addNote() {
-    if (_visibleCount == _range.count) return;
-    _visibleCount++;
-    notifyListeners();
-  }
-
-  /// Muestra todas las notas sin olvidar cuáles había quitado el usuario.
-  void setShowAll(bool showAll) {
-    if (_showAll == showAll) return;
-    _showAll = showAll;
-    notifyListeners();
-  }
-
-  /// Restaura los colores originales sin cambiar qué notas están visibles.
+  /// Restaura los colores originales.
   Future<void> resetColors() async {
     _colors.clear();
     notifyListeners();

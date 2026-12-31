@@ -3,12 +3,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:xylophone/core/constants/melodies.dart';
 import 'package:xylophone/core/helpers/note_player.dart';
+import 'package:xylophone/providers/notes_provider.dart';
 
 /// Toca melodías nota a nota a través de [NotePlayer].
 class MelodyProvider extends ChangeNotifier {
-  MelodyProvider(this._notePlayer);
+  MelodyProvider(this._notePlayer, this._notes);
 
   final NotePlayer _notePlayer;
+  final NotesProvider _notes;
   Timer? _timer;
   Melody? _current;
 
@@ -21,6 +23,7 @@ class MelodyProvider extends ChangeNotifier {
     _timer?.cancel();
     _current = melody;
     notifyListeners();
+    _notes.setMinimumRange(melody.minimumRange);
     _playFrom(melody, 0);
   }
 
@@ -29,6 +32,7 @@ class MelodyProvider extends ChangeNotifier {
     if (_current == null) return;
     _current = null;
     notifyListeners();
+    _notes.setMinimumRange(null);
   }
 
   void _playFrom(Melody melody, int index) {

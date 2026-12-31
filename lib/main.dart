@@ -21,7 +21,7 @@ void main() {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   // Sin await: la interfaz no espera a que carguen los sonidos.
-  // Primero las 8 notas básicas, que están en los dos rangos.
+  // De grave a aguda: las primeras están en todos los rangos.
   unawaited(Sound.preload(noteList.reversed.map((note) => note.sound)));
   runApp(
     MultiProvider(
@@ -35,7 +35,12 @@ void main() {
           create: (context) => NotePlayer(context.read<FeedbackSettingsProvider>()),
           dispose: (_, player) => player.dispose(),
         ),
-        ChangeNotifierProvider(create: (context) => MelodyProvider(context.read<NotePlayer>())),
+        ChangeNotifierProvider(
+          create: (context) => MelodyProvider(
+            context.read<NotePlayer>(),
+            context.read<NotesProvider>(),
+          ),
+        ),
         ChangeNotifierProvider(
           create: (context) => LessonProvider(
             context.read<NotePlayer>(),

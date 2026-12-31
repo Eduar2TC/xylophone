@@ -1,8 +1,10 @@
+import 'package:xylophone/core/constants/notes_constants.dart';
+
 /// Una nota de una melodía: qué suena y cuántos pulsos dura.
 typedef MelodyNote = ({int sound, double beats});
 
 /// Melodías de la app, de más fácil a más difícil. Usan solo los sonidos de 1
-/// (Do) a 8 (Do agudo), que están en todos los rangos de notas.
+/// (Do) a 8 (Do agudo).
 enum Melody {
   mary(beat: Duration(milliseconds: 450), notes: [
     (sound: 3, beats: 1), (sound: 2, beats: 1), (sound: 1, beats: 1),
@@ -111,6 +113,10 @@ enum Melody {
   ]);
 
   const Melody({required this.beat, required this.notes});
+
+  /// El rango más pequeño en el que se puede tocar entera.
+  NoteRange get minimumRange => NoteRange.values
+      .firstWhere((range) => notes.every((note) => note.sound <= range.count));
 
   /// Duración de un pulso.
   final Duration beat;

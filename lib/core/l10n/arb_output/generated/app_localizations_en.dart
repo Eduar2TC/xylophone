@@ -90,9 +90,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get animations => 'Animations';
 
   @override
-  String get no_notes_available => 'No notes available';
-
-  @override
   String get about_description => 'A colorful xylophone to play and customize.';
 
   @override
@@ -114,7 +111,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get note_names => 'Note names';
 
   @override
-  String get note_count => 'Number of notes';
+  String get more_notes => 'More notes';
+
+  @override
+  String get fewer_notes => 'Fewer notes';
 
   @override
   String get play_melody => 'Play a melody';

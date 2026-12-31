@@ -22,6 +22,7 @@ const List<NoteData> noteList = [
 
 /// Cuántas notas tiene el xilófono, empezando por el Do grave.
 enum NoteRange {
+  five(5),
   eight(8),
   fourteen(14);
 

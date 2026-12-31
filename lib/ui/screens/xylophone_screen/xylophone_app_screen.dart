@@ -214,15 +214,17 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> with TickerProv
 
   @override
   Widget build(BuildContext context) {
+    final locale = AppLocalizations.of(context)!;
     final notesProvider = Provider.of<NotesProvider>(context);
-    // Durante la práctica hacen falta todas las notas.
-    final canEditNotes =
-        !context.select<LessonProvider, bool>((l) => l.isActive) &&
+    // Una melodía en marcha decide qué notas hacen falta.
+    final canChangeRange =
+        !context.select<MelodyProvider, bool>((m) => m.isPlaying) &&
+            !context.select<LessonProvider, bool>((l) => l.isActive) &&
             !context.select<FallingNotesProvider, bool>((g) => g.isActive);
     final width = MediaQuery.of(context).size.width;
     const double basePadding = 55.0;
     // Con 14 notas las barras son más bajas y necesitan el espacio.
-    final double noteGap = notesProvider.range == NoteRange.eight ? 10 : 5;
+    final double noteGap = notesProvider.range == NoteRange.fourteen ? 5 : 10;
 
     final notesList = List<Widget>.generate(_entries.length, (i) {
       final entry = _entries[i];
@@ -283,11 +285,14 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> with TickerProv
                                     padding: const EdgeInsets.only(left: 15),
                                     child: CircleButton(
                                       iconData: Icons.remove,
-                                      onPress: canEditNotes ? notesProvider.removeNote : null,
+                                      tooltip: locale.fewer_notes,
+                                      onPress: canChangeRange && notesProvider.canDecrease
+                                          ? notesProvider.decreaseRange
+                                          : null,
                                     ),
                                   ),
                                   Text(
-                                    AppLocalizations.of(context)!.app_name.toUpperCase(),
+                                    locale.app_name.toUpperCase(),
                                     style: const TextStyle(
                                       fontFamily: 'MetronicProBold',
                                       fontSize: 25,
@@ -298,7 +303,10 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> with TickerProv
                                     padding: const EdgeInsets.only(right: 15),
                                     child: CircleButton(
                                       iconData: Icons.add,
-                                      onPress: canEditNotes ? notesProvider.addNote : null,
+                                      tooltip: locale.more_notes,
+                                      onPress: canChangeRange && notesProvider.canIncrease
+                                          ? notesProvider.increaseRange
+                                          : null,
                                     ),
                                   ),
                                 ],
@@ -320,34 +328,7 @@ class _XylophoneAppScreenState extends State<XylophoneAppScreen> with TickerProv
                                 ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
-                          children: _entries.isNotEmpty
-                              ? notesList
-                              : [
-                                  Expanded(
-                                    child: Center(
-                                      child: TweenAnimationBuilder<double>(
-                                        duration: const Duration(milliseconds: 500),
-                                        curve: Curves.decelerate,
-                                        tween: Tween<double>(begin: 0.0, end: 1.0),
-                                        builder: (context, value, _) => Transform.translate(
-                                          offset: Offset(-width / 2 + value * width / 2, 0),
-                                          child: AnimatedOpacity(
-                                            duration: const Duration(milliseconds: 500),
-                                            opacity: value,
-                                            child: Text(
-                                              AppLocalizations.of(context)!.no_notes_available,
-                                              textAlign: TextAlign.center,
-                                              style: const TextStyle(
-                                                fontSize: 30,
-                                                fontFamily: 'MetronicProBold',
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                              ],
+                          children: notesList,
                         ),
                       ),
                     ),
